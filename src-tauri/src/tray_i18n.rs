@@ -53,6 +53,13 @@ mod tests {
     use super::{get_tray_translations, TRANSLATIONS};
 
     #[test]
+    fn no_language_names_handy() {
+        for (language, strings) in TRANSLATIONS.iter() {
+            assert!(!format!("{strings:?}").contains("Handy"), "{language}");
+        }
+    }
+
+    #[test]
     fn resolves_locale_fallbacks() {
         for (locale, expected) in [
             ("zh-Hant-TW", "zh-TW"),

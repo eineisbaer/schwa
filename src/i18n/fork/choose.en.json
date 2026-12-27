@@ -1,0 +1,28 @@
+{
+  "choose": {
+    "model": "Model",
+    "unknown": "unknown",
+    "menu": "Write again with another model",
+    "note": "Choosing one writes the text again. You can get the old one back.",
+    "busy": "Possible once the text is written.",
+    "gone": "The recording is gone, so nothing can be written again.",
+    "recommended": "Recommended",
+    "more": "More models",
+    "less": "Fewer models",
+    "about": {
+      "nano": "Very exact, writes down “um”",
+      "cohere": "Most exact, writes down “um”",
+      "parakeet": "Less exact, leaves out “um”",
+      "nemotron": "For live text: many mistakes, no “um”"
+    },
+    "languages": "{{count}} languages",
+    "onlyLanguage": "{{language}} only",
+    "moment": "a few seconds",
+    "seconds": "about {{count}} s",
+    "minutes": "about {{count}} min",
+    "hours": "about {{hours}} h {{minutes}} min",
+    "fullHours": "about {{hours}} h",
+    "load": "loads {{size}} first",
+    "loading": "loading, {{percent}} %"
+  }
+}

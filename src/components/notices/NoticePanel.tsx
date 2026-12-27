@@ -1,16 +1,19 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
-import type { NoticeLevel } from "@/bindings";
-import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
+import { CircleAlert, TriangleAlert, X } from "lucide-react";
 import { noticeDisplay } from "@/lib/notices";
-import { type LocalNotice, useNoticeStore } from "@/stores/noticeStore";
+import {
+  type LocalLevel,
+  type LocalNotice,
+  useNoticeStore,
+} from "@/stores/noticeStore";
+import { Button, IconButton } from "@/ui/Button";
 
 // Longer than a usual toast: a notice can carry a raw error worth reading.
 const TOAST_MS = 8000;
 
 interface NoticeRowProps {
-  level: NoticeLevel;
+  level: LocalLevel;
   title: string;
   explanation?: string;
   detail?: string | null;
@@ -27,50 +30,86 @@ const NoticeRow: React.FC<NoticeRowProps> = ({
   onDismiss,
 }) => {
   const { t } = useTranslation();
-  const color = level === "error" ? "text-error" : "text-warning";
+  const info = level === "info";
+  const Icon = level === "error" ? CircleAlert : TriangleAlert;
 
   return (
-    <div className="flex items-start gap-2.5 px-3 py-2.5">
-      <NoticeBadgeIcon className={`mt-[3px] h-3.5 w-3.5 shrink-0 ${color}`} />
-      <div className="min-w-0 flex-1 select-text break-words">
-        <p className="text-sm font-medium text-text">{title}</p>
-        {explanation && <p className="mt-0.5">{explanation}</p>}
-        {detail && <p className="mt-0.5 text-ink-3">{detail}</p>}
-        {action && (
+    <div
+      className={`flex gap-2.5 py-2 pe-1.5 ps-3.5 ${info ? "items-center" : "items-start"}`}
+    >
+      {!info && (
+        <Icon
+          aria-hidden
+          size={16}
+          className={`mt-2 shrink-0 ${level === "error" ? "text-error" : "text-warning"}`}
+        />
+      )}
+      <div
+        className={`min-w-0 flex-1 select-text break-words ${info ? "" : "py-1.5"}`}
+      >
+        <p className={info ? "" : "font-semibold"}>{title}</p>
+        {explanation && <p className="mt-0.5 text-quiet">{explanation}</p>}
+        {detail && <p className="mt-0.5 text-quiet">{detail}</p>}
+        {action && !info && (
           <button
             type="button"
             onClick={action.onClick}
-            className="mt-1 cursor-pointer rounded-sm text-text underline underline-offset-2 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+            className="mt-1 cursor-pointer rounded-chip font-semibold text-accent hover:underline"
           >
             {action.label}
           </button>
         )}
       </div>
-      <button
-        type="button"
-        aria-label={t("common.close")}
-        onClick={onDismiss}
-        className="-me-1 -mt-0.5 shrink-0 cursor-pointer rounded-md p-1 text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
+      {action && info && (
+        <Button
+          look="quiet"
+          onClick={action.onClick}
+          className="text-accent! hover:text-accent"
+        >
+          {action.label}
+        </Button>
+      )}
+      <IconButton icon={X} label={t("common.close")} onClick={onDismiss} />
     </div>
   );
 };
 
 const NoticeCard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const toasts = useNoticeStore((s) => s.toasts);
+  const local = useNoticeStore((s) => s.local);
+  const notices = useNoticeStore((s) => s.notices);
   const panelOpen = useNoticeStore((s) => s.panelOpen);
   const footerShown = useNoticeStore((s) => s.footerShown);
   const hide = useNoticeStore((s) => s.hide);
+  const hold = useNoticeStore((s) => s.hold);
+  const card = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = hovered || focused;
 
-  // `toasts` changes with every new notice, which restarts the time.
   useEffect(() => {
-    if (panelOpen || hovered) return;
+    if (!held) return;
+    hold(true);
+    return () => hold(false);
+  }, [held, hold]);
+
+  // A focused button that goes away with its row never reports a blur.
+  useEffect(() => {
+    setFocused(card.current!.contains(document.activeElement));
+  }, [local]);
+
+  // A new or repeated notice restarts the time. "info" notices keep their own,
+  // and one of those ending must not restart it.
+  const passing = toasts.filter(
+    (id) => !local.some((n) => n.id === id && n.level === "info"),
+  );
+  const newest = local.find((n) => passing.includes(n.id));
+  const waiting = passing.join();
+  useEffect(() => {
+    if (panelOpen || held || !waiting) return;
     const timer = setTimeout(hide, TOAST_MS);
     return () => clearTimeout(timer);
-  }, [panelOpen, hovered, toasts, hide]);
+  }, [panelOpen, held, waiting, newest, notices, hide]);
 
   // Only the open list closes this way. A toast ends by itself, and dialogs
   // and shortcut capture have their own use for Escape.
@@ -90,16 +129,21 @@ const NoticeCard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     };
   }, [panelOpen, hide]);
 
-  // Over dialogs. Onboarding has no footer, and its Continue button is where
-  // the card would be, so there it sits below the window's top bar.
-  const position = footerShown ? "bottom-9" : "top-14";
+  // Over dialogs, and above the player's buttons. Onboarding has its Continue
+  // button where the card would be, so there it sits below the window's top bar.
+  const position = footerShown ? "bottom-[76px]" : "top-14";
 
   return (
     <div
+      ref={card}
       data-notices
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`fixed ${position} end-4 z-[60] max-h-[60vh] w-80 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-background text-xs text-ink-2 shadow-lg motion-safe:animate-rise`}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) =>
+        setFocused(event.currentTarget.contains(event.relatedTarget))
+      }
+      className={`fixed ${position} end-4 z-[60] max-h-[60vh] w-[320px] divide-y divide-line overflow-y-auto rounded-panel border border-line bg-ground text-[13px] leading-[18px] text-print shadow-[0_10px_34px_rgb(0_0_0/0.2)] motion-safe:animate-fade dark:bg-side`}
     >
       {children}
     </div>

@@ -1,0 +1,21 @@
+{
+  "rewrite": {
+    "writing": "{{model}} is writing the text again, {{percent}}%.",
+    "writingUnnamed": "The text is being written again, {{percent}}%.",
+    "waiting": "The text will be written again when its turn comes.",
+    "readOn": "You can go on reading.",
+    "progress": "Progress",
+    "cancel": "Cancel",
+    "differs_one": "Different from before in one place",
+    "differs_other": "Different from before in {{count}} places",
+    "same": "The words are the same as before",
+    "done": "The text has been written again",
+    "mark": "Mark the places",
+    "unmark": "Remove marks",
+    "restore": "Bring back the old text",
+    "restored": "The old text is back",
+    "newAgain": "Bring back the new text",
+    "restoreFailed": "The text could not be brought back.",
+    "close": "Close this note"
+  }
+}

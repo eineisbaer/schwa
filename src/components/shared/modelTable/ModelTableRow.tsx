@@ -81,7 +81,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
         title={t(`modelTable.tags.${key}`)}
         text={t(`modelTable.tags.${key}Title`)}
       >
-        <span className="grid size-[18px] place-items-center hover:text-text">
+        <span className="grid size-[18px] place-items-center hover:text-print">
           <Icon
             role="img"
             aria-label={t(`modelTable.tags.${key}`)}
@@ -145,18 +145,17 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
         }
       }}
       title={hint}
-      className={`group relative ${rowGrid(actions)} min-h-[50px] w-full min-w-0 flex-none rounded-control px-[14px] py-[9px] text-start text-small leading-[1.5] text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${vt ? "[view-transition-class:mf-row_mf-box]" : ""} ${
+      className={`group relative ${rowGrid(actions)} min-h-[48px] w-full min-w-0 flex-none rounded-card px-[14px] py-[8px] text-start text-[13px] leading-[18px] text-print ${vt ? "[view-transition-class:mf-row_mf-box]" : ""} ${
         tail
-          ? "bg-wash"
+          ? "bg-fill"
           : selected
-            ? // A quiet grey fill, a step past hover's wash.
-              "cursor-default bg-line"
-            : `${inert ? "cursor-default" : "cursor-pointer hover:bg-wash"} ${highlighted === entry.id ? "bg-wash" : ""}`
+            ? "cursor-default bg-accent-wash"
+            : `${inert ? "cursor-default" : "cursor-pointer hover:bg-fill"} ${highlighted === entry.id ? "bg-fill" : ""}`
       }`}
     >
       <span
         {...vt?.("m")}
-        className={`grid place-items-center ${inert ? "opacity-40" : ""}`}
+        className={`grid place-items-center ${inert ? "text-quiet" : ""}`}
       >
         {shownMark}
       </span>
@@ -165,7 +164,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
           <b
             {...vt?.("n")}
             title={entry.name}
-            className={`min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-[650] ${dim ? "opacity-60" : ""}`}
+            className={`line-clamp-2 min-w-0 font-semibold ${dim ? "text-quiet" : ""}`}
           >
             {entry.name}
           </b>
@@ -178,12 +177,12 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
             <Tag>{t("onboarding.migration.oldFormat")}</Tag>
           )}
           {capabilities.length > 0 && (
-            <span className="inline-flex shrink-0 items-center text-ink-3">
+            <span className="inline-flex shrink-0 items-center text-quiet">
               {capabilities.map(capability)}
             </span>
           )}
           {debug && entry.quant && (
-            <span className="shrink-0 text-tag font-semibold text-ink-3">
+            <span className="shrink-0 text-[12px] font-semibold text-quiet">
               {entry.quant}
             </span>
           )}
@@ -191,7 +190,8 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
         <span
           {...vt?.("d")}
           title={typeof shownLine === "string" ? shownLine : undefined}
-          className={`max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-ink-3 ${dim ? "opacity-60" : ""}`}
+          // A given line says what is going on and must be read whole.
+          className={`max-w-full text-[12px] leading-4 text-quiet ${line ? "" : "overflow-hidden text-ellipsis whitespace-nowrap"}`}
         >
           {shownLine}
         </span>

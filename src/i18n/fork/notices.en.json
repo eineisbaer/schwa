@@ -1,0 +1,6 @@
+{
+  "errors": {
+    "autoSaveFailedTitle": "Could Not Save Transcript",
+    "autoSaveFailed": "The text is still in the app. Check the transcript folder in Settings."
+  }
+}

@@ -14,6 +14,9 @@ interface ProgressBarProps {
   showSpeed?: boolean;
 }
 
+const BAR =
+  "appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-fill-strong [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent";
+
 const ProgressBar: React.FC<ProgressBarProps> = ({
   progress,
   className = "",
@@ -41,10 +44,10 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
         <progress
           value={percentage}
           max={100}
-          className={`${progressClasses} [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-logo-primary`}
+          className={`${progressClasses} ${BAR}`}
         />
         {showSpeed && (
-          <div className="text-xs text-ink-2 tabular-nums min-w-fit">
+          <div className="text-[13px] text-quiet tabular-nums min-w-fit">
             {item.speed !== undefined && item.speed > 0 ? (
               // eslint-disable-next-line i18next/no-literal-string
               <span>{item.speed.toFixed(1)}MB/s</span>
@@ -69,12 +72,12 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
               value={percentage}
               max={100}
               title={item.label || `${percentage}%`}
-              className="w-3 h-1.5 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-logo-primary"
+              className={`h-1.5 w-3 ${BAR}`}
             />
           );
         })}
       </div>
-      <div className="text-xs text-ink-2 min-w-fit">
+      <div className="text-[13px] text-quiet min-w-fit">
         {progress.length} downloading...
       </div>
     </div>

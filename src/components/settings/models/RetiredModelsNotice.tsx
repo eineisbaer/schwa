@@ -48,14 +48,14 @@ const RetiredModelsNotice: React.FC = () => {
   return (
     <div
       role="status"
-      className="flex items-center gap-3 rounded-lg border border-transparent bg-warning-wash px-3 py-2.5"
+      className="flex items-center gap-3 rounded-card bg-fill px-3 py-2.5"
     >
-      <TriangleAlert className="h-5 w-5 shrink-0 text-warning" />
+      <TriangleAlert className="size-4 shrink-0 text-warning" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium leading-5">
+        <p className="text-[13px] font-medium leading-[18px]">
           {t("settings.models.retiredNotice.title")}
         </p>
-        <p className="text-sm leading-5 text-ink-2">
+        <p className="text-[12px] leading-4 text-quiet">
           {t("settings.models.retiredNotice.description", { size })}
         </p>
       </div>

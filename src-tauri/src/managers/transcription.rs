@@ -21,6 +21,7 @@ use crate::settings::{
 };
 use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
+use lease::{Engine, Lease};
 use live::LiveSession;
 use log::{debug, error, info, warn};
 use policy::{batch_decode, live_decode, BatchDecode, ModelTraits};
@@ -35,8 +36,11 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_specta::Event;
 use transcribe_cpp::{Backend, RunOptions, Task, Transcript};
 
+use crate::transcript_cues::Cues;
+
 mod chunked;
 mod job;
+mod lease;
 mod live;
 pub mod policy;
 
@@ -275,6 +279,10 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
+    /// Keeps a job's own model and dictation's apart.
+    lease: Arc<Lease>,
+    /// The model that wrote the last dictation.
+    writer: Arc<Mutex<Option<String>>>,
     /// Handy's spoken-language detector, loaded in this process on first
     /// use and unloaded with the model.
     language_detector: Arc<LanguageDetector>,
@@ -298,6 +306,8 @@ impl TranscriptionManager {
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
+            lease: Arc::default(),
+            writer: Arc::default(),
             language_detector: Arc::new(LanguageDetector::default()),
         };
 
@@ -467,6 +477,7 @@ impl TranscriptionManager {
     /// it. Only the worker's exit is left to wait for.
     fn begin_unload(&self) -> Unloading {
         let unloading = self.engine.unload();
+        self.lease.forget();
         self.language_detector.unload();
         {
             let mut current_model = self.current_model_id.lock().unwrap();
@@ -530,33 +541,46 @@ impl TranscriptionManager {
         model_id: &str,
         device_index: Option<usize>,
     ) -> Result<()> {
+        self.lease
+            .load(|| self.load_into_engine(model_id, device_index, false))
+    }
+
+    /// The load itself. `quietly` is for a job's own model: what the app
+    /// shows stays about the model for dictation.
+    fn load_into_engine(
+        &self,
+        model_id: &str,
+        device_index: Option<usize>,
+        quietly: bool,
+    ) -> Result<()> {
+        self.reload_model_on_next_use
+            .store(false, Ordering::Release);
+        let emit = |event: ModelStateEvent| {
+            if !quietly {
+                let _ = self.app_handle.emit("model-state-changed", event);
+            }
+        };
         let load_start = std::time::Instant::now();
         debug!("Starting to load model: {}", model_id);
 
         // Emit loading started event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "loading_started".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: None,
-                error: None,
-            },
-        );
+        emit(ModelStateEvent {
+            event_type: "loading_started".to_string(),
+            model_id: Some(model_id.to_string()),
+            model_name: None,
+            error: None,
+        });
 
         let model_info = match self.model_manager.get_model_info(model_id) {
             Some(model_info) => model_info,
             None => {
                 let error_msg = format!("Model not found: {}", model_id);
-                let _ = self.app_handle.emit(
-                    "model-state-changed",
-                    ModelStateEvent {
-                        event_type: "loading_failed".to_string(),
-                        model_id: Some(model_id.to_string()),
-                        model_name: None,
-                        error: Some(error_msg.clone()),
-                    },
-                );
+                emit(ModelStateEvent {
+                    event_type: "loading_failed".to_string(),
+                    model_id: Some(model_id.to_string()),
+                    model_name: None,
+                    error: Some(error_msg.clone()),
+                });
                 return Err(anyhow::anyhow!(error_msg));
             }
         };
@@ -564,15 +588,12 @@ impl TranscriptionManager {
         // Every failure after loading starts must emit a terminal event so the
         // frontend can never remain in its loading state.
         let emit_loading_failed = |error_msg: &str| {
-            let _ = self.app_handle.emit(
-                "model-state-changed",
-                ModelStateEvent {
-                    event_type: "loading_failed".to_string(),
-                    model_id: Some(model_id.to_string()),
-                    model_name: Some(model_info.name.clone()),
-                    error: Some(error_msg.to_string()),
-                },
-            );
+            emit(ModelStateEvent {
+                event_type: "loading_failed".to_string(),
+                model_id: Some(model_id.to_string()),
+                model_name: Some(model_info.name.clone()),
+                error: Some(error_msg.to_string()),
+            });
         };
 
         if !model_info.is_downloaded {
@@ -668,19 +689,19 @@ impl TranscriptionManager {
         self.touch_activity();
 
         // Emit loading completed event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "loading_completed".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: Some(model_info.name.clone()),
-                error: None,
-            },
-        );
+        emit(ModelStateEvent {
+            event_type: "loading_completed".to_string(),
+            model_id: Some(model_id.to_string()),
+            model_name: Some(model_info.name.clone()),
+            error: None,
+        });
         // Only this code: the source's other notices aren't about the model.
-        for source in [NoticeSource::Dictation, NoticeSource::Model] {
-            for code in [NoticeCode::ModelLoadFailed, NoticeCode::NoModelSelected] {
-                notices::clear_matching(&self.app_handle, source, Some(code));
+        // A job's model says nothing about the one for dictation.
+        if !quietly {
+            for source in [NoticeSource::Dictation, NoticeSource::Model] {
+                for code in [NoticeCode::ModelLoadFailed, NoticeCode::NoModelSelected] {
+                    notices::clear_matching(&self.app_handle, source, Some(code));
+                }
             }
         }
 
@@ -703,20 +724,19 @@ impl TranscriptionManager {
         }
 
         let reload_pending = self.reload_model_on_next_use.load(Ordering::Acquire);
-        if !reload_pending && self.is_model_loaded() {
+        if !reload_pending && !self.lease.lent() && self.is_model_loaded() {
             return false;
         }
 
         *is_loading = true;
         let self_clone = self.clone();
         thread::spawn(move || {
-            if reload_pending {
-                self_clone
-                    .reload_model_on_next_use
-                    .store(false, Ordering::Release);
-            }
             let settings = get_settings(&self_clone.app_handle);
-            if let Err(e) = self_clone.load_model(&settings.selected_model) {
+            // A job may have loaded it meanwhile.
+            if let Err(e) = self_clone
+                .lease
+                .ensure(&self_clone, &settings.selected_model)
+            {
                 error!("Failed to load model {}: {}", settings.selected_model, e);
                 if raise_notice {
                     self_clone.raise_model_load_failed(&settings.selected_model, &e);
@@ -777,6 +797,27 @@ impl TranscriptionManager {
     /// than falling back to CPU/auto); `None` when no model is loaded.
     pub fn current_backend(&self) -> Option<String> {
         self.engine.loaded().map(|info| info.backend)
+    }
+
+    /// Dictation's model back, if a job left its own in the engine.
+    fn reclaim(&self) -> Result<()> {
+        let selected = get_settings(&self.app_handle).selected_model;
+        self.lease.reclaim(self, &selected)
+    }
+
+    /// Once no job is left: lets go of a job's own model, else unloads as the
+    /// settings say.
+    pub fn release_job_model(&self) {
+        self.lease.release(self);
+        self.maybe_unload_immediately("background transcription");
+    }
+
+    /// The model that wrote the last dictation.
+    pub fn dictation_model(&self) -> Option<String> {
+        self.writer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
     }
 
     /// Whether a file job is queued or running, which holds the model.
@@ -861,6 +902,13 @@ impl TranscriptionManager {
             }
         }
 
+        if let Err(e) = self.reclaim() {
+            // The batch run that follows reports it.
+            warn!("Live preview: the model for dictation could not be loaded: {e}");
+            self.router.clear();
+            drain_until_finalize(rx);
+            return;
+        }
         let model_id = self.get_current_model().unwrap_or_default();
 
         // The loaded model (not the ModelManager copy) is the source of truth
@@ -1013,6 +1061,7 @@ impl TranscriptionManager {
             return Ok(Transcription {
                 text: String::new(),
                 language: None,
+                cues: None,
             });
         }
 
@@ -1020,6 +1069,10 @@ impl TranscriptionManager {
             Some(outcome) => outcome,
             None => self.decode_batch(audio)?,
         };
+        *self
+            .writer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = self.get_current_model();
         let settings = get_settings(&self.app_handle);
         let language = outcome
             .setup
@@ -1056,6 +1109,7 @@ impl TranscriptionManager {
         Ok(Transcription {
             text: final_result,
             language: Some(language),
+            cues: None,
         })
     }
 
@@ -1066,6 +1120,7 @@ impl TranscriptionManager {
         // included) stops every run of this transcription.
         let mark = self.engine.cancel_mark();
         self.touch_activity();
+        self.reclaim()?;
         let batch = self.batch_context(&audio)?;
         self.transcribe_cpp(mark, batch, audio)
     }
@@ -1080,6 +1135,12 @@ impl TranscriptionManager {
                 is_loading = self.loading_condvar.wait(is_loading).unwrap();
             }
         }
+        self.context(audio)
+    }
+
+    /// [`batch_context`](Self::batch_context) without the wait, for a job: it
+    /// holds the engine, which a waiting load needs.
+    fn context(&self, audio: &[f32]) -> Result<BatchContext> {
         let Some(info) = self.engine.loaded() else {
             return Err(anyhow::anyhow!("Model is not loaded for transcription."));
         };
@@ -1227,9 +1288,29 @@ impl TranscriptionManager {
                 if echoes_vocabulary(&transcript.text, &run_options.vocabulary) {
                     info!("The model returned the custom words, not speech; dropping them");
                     transcript.text.clear();
+                    transcript.words.clear();
+                    transcript.segments.clear();
                 }
                 transcript
             })
+    }
+}
+
+impl Engine for TranscriptionManager {
+    fn loaded(&self) -> Option<String> {
+        // A model due for a reload is not usable as it is.
+        if self.reload_model_on_next_use.load(Ordering::Acquire) || !self.is_model_loaded() {
+            return None;
+        }
+        self.get_current_model()
+    }
+
+    fn load(&self, model: &str, quietly: bool) -> Result<()> {
+        self.load_into_engine(model, None, quietly)
+    }
+
+    fn unload(&self) {
+        self.request_unload();
     }
 }
 
@@ -1247,6 +1328,9 @@ pub struct Transcription {
     /// The language it ran in and how that was chosen; `None` when there was
     /// no audio to run.
     pub language: Option<LanguageDecision>,
+    /// When each piece was spoken: file jobs only, and only if the model
+    /// reports timings.
+    pub cues: Option<Cues>,
 }
 
 /// What one transcription decoded (live or in batch), with how its runs were

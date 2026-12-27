@@ -7,22 +7,31 @@ import {
   type NoticeSource,
 } from "@/bindings";
 
+/** How long an "info" notice stays. */
+const INFO_MS = 8000;
+
+/** "info" is news, not a failure: it ends by itself and never waits in the footer. */
+export type LocalLevel = NoticeLevel | "info";
+
 /** A message from the frontend, so the backend doesn't hold it. */
 export interface LocalNotice {
   id: string;
-  level: NoticeLevel;
+  level: LocalLevel;
   title: string;
   detail?: string;
   action?: { label: string; onClick: () => void };
   /** Waits in the footer after its toast, like a backend notice. */
   kept: boolean;
+  /** Called once the notice is gone, however it went. */
+  onEnd?: () => void;
 }
 
 export interface NotifyOptions {
   title: string;
   detail?: string;
-  level?: NoticeLevel;
+  level?: LocalLevel;
   action?: LocalNotice["action"];
+  onEnd?: LocalNotice["onEnd"];
   /**
    * Keeps the notice in the footer until it's dismissed or cleared with this
    * key. Without one it's a click's result, and ends with its toast.
@@ -52,6 +61,8 @@ interface NoticeStore {
   /** Ends a backend notice: here, in the tray and in the footer. */
   dismiss: (notice: Notice) => void;
   clearLocal: (id: string) => void;
+  /** Stops the clock of the "info" notices while someone is at the card. */
+  hold: (held: boolean) => void;
   setFooterShown: (shown: boolean) => void;
 }
 
@@ -67,6 +78,21 @@ const prune = (
   ),
   panelOpen: state.panelOpen && state.notices.length + state.local.length > 0,
 });
+
+const clocks = new Map<string, ReturnType<typeof setTimeout>>();
+let held = false;
+
+const stopClock = (id: string) => {
+  clearTimeout(clocks.get(id));
+  clocks.delete(id);
+};
+
+const startClock = (id: string) => {
+  stopClock(id);
+  if (held) return;
+  const end = () => useNoticeStore.getState().clearLocal(id);
+  clocks.set(id, setTimeout(end, INFO_MS));
+};
 
 export const useNoticeStore = create<NoticeStore>()((set, get) => ({
   notices: [],
@@ -101,26 +127,30 @@ export const useNoticeStore = create<NoticeStore>()((set, get) => ({
     if (!changed) set({ notices });
   },
 
-  notify: ({ title, detail, level = "error", action, key }) =>
-    set(({ local, toasts, panelOpen }) => {
-      // The same failure twice is one row.
-      const id = key ?? `${title}|${detail ?? ""}`;
-      return {
-        local: [
-          { id, level, title, detail, action, kept: key !== undefined },
-          ...local.filter((notice) => notice.id !== id),
-        ],
-        toasts: panelOpen ? toasts : [...new Set([...toasts, id])],
-      };
-    }),
+  notify: ({ title, detail, level = "error", action, key, onEnd }) => {
+    // The same failure twice is one row.
+    const id = key ?? `${title}|${detail ?? ""}`;
+    const kept = key !== undefined && level !== "info";
+    set(({ local, toasts, panelOpen }) => ({
+      local: [
+        { id, level, title, detail, action, kept, onEnd },
+        ...local.filter((notice) => notice.id !== id),
+      ],
+      toasts: panelOpen ? toasts : [...new Set([...toasts, id])],
+    }));
+    if (level === "info") startClock(id);
+  },
 
   openPanel: () => set({ panelOpen: true, toasts: [] }),
 
+  // An "info" notice has its own time, so it stays.
   hide: () =>
     set(({ local }) => ({
       panelOpen: false,
-      toasts: [],
-      local: local.filter((notice) => notice.kept),
+      toasts: local
+        .filter((notice) => notice.level === "info")
+        .map((notice) => notice.id),
+      local: local.filter((notice) => notice.kept || notice.level === "info"),
     })),
 
   dismiss: (notice) => {
@@ -135,8 +165,27 @@ export const useNoticeStore = create<NoticeStore>()((set, get) => ({
       }),
     ),
 
+  hold: (next) => {
+    held = next;
+    for (const { id, level } of get().local) {
+      if (level !== "info") continue;
+      if (held) stopClock(id);
+      else startClock(id);
+    }
+  },
+
   setFooterShown: (footerShown) => set({ footerShown }),
 }));
+
+useNoticeStore.subscribe(({ local }, before) => {
+  if (local === before.local) return;
+  const still = new Set(local.map((notice) => notice.id));
+  for (const notice of before.local) {
+    if (still.has(notice.id)) continue;
+    stopClock(notice.id);
+    notice.onEnd?.();
+  }
+});
 
 /** Shows a message from the frontend. It's the app's only toast. */
 export const notify = (options: NotifyOptions) =>

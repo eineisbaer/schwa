@@ -305,14 +305,14 @@ impl OutputLanguageEvidence {
 /// unknown) output language. Kept deliberately conservative: anything that is a
 /// real word somewhere ("um" pt/de, "ha" es, "ah"/"eh" interjections, "mm"
 /// millimetres) belongs in the language-gated lists instead.
-const UNIVERSAL_FILLER_WORDS: &[&str] = &[
+pub(crate) const UNIVERSAL_FILLER_WORDS: &[&str] = &[
     "uh", "uhm", "umm", "uhh", "uhhh", "ehh", "ehm", "ahm", "hmm", "hm", "mmm", "хм", "ммм",
 ];
 
 /// Filler words that are only safe to remove with evidence for the output
 /// language, because the same token is a real word elsewhere (e.g. Portuguese
 /// "um" = "a/an", German "um" = "at/around", Spanish "ha" = "has").
-fn gated_filler_words_for_language(lang: &str) -> &'static [&'static str] {
+pub(crate) fn gated_filler_words_for_language(lang: &str) -> &'static [&'static str] {
     let base_lang = lang.split(&['-', '_'][..]).next().unwrap_or(lang);
 
     match base_lang {

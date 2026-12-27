@@ -34,6 +34,8 @@ pub enum NoticeSource {
     Dictation,
     File,
     Model,
+    /// A new entry being recorded with the microphone.
+    Recording,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -51,6 +53,8 @@ pub enum NoticeCode {
     PostProcessFailed,
     FileTranscriptionFailed,
     FilePostProcessFailed,
+    AutoSaveFailed,
+    MicrophoneLost,
 }
 
 impl NoticeCode {
@@ -63,10 +67,13 @@ impl NoticeCode {
             | Self::MicrophoneSilent
             | Self::MicPermissionDenied
             | Self::RecordingFailed
+            | Self::MicrophoneLost
             | Self::ModelLoadFailed
             | Self::NoModelSelected
             | Self::FileTranscriptionFailed => NoticeLevel::Error,
-            Self::PostProcessFailed | Self::FilePostProcessFailed => NoticeLevel::Warning,
+            Self::PostProcessFailed | Self::FilePostProcessFailed | Self::AutoSaveFailed => {
+                NoticeLevel::Warning
+            }
         }
     }
 
@@ -76,7 +83,7 @@ impl NoticeCode {
             Self::TranscriptionFailed => &strings.transcription_failed_title,
             Self::PasteFailed => &strings.paste_failed_title,
             Self::PasteBlockedElevated => &strings.paste_blocked_elevated_title,
-            Self::NoMicrophone => &strings.no_input_device_title,
+            Self::NoMicrophone | Self::MicrophoneLost => &strings.no_input_device_title,
             Self::MicrophoneSilent => &strings.microphone_silent_title,
             Self::MicPermissionDenied => &strings.mic_permission_denied_title,
             Self::RecordingFailed => &strings.recording_failed_title,
@@ -85,6 +92,7 @@ impl NoticeCode {
             Self::PostProcessFailed => &strings.post_process_failed_title,
             Self::FileTranscriptionFailed => &strings.file_transcription_failed_title,
             Self::FilePostProcessFailed => &strings.file_post_process_failed_title,
+            Self::AutoSaveFailed => &strings.auto_save_failed_title,
         }
     }
 }

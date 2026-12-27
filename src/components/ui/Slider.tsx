@@ -51,7 +51,7 @@ export const Slider: React.FC<SliderProps> = ({
       disabled={disabled}
     >
       <div className="w-full">
-        <div className="flex items-center space-x-1 h-6">
+        <div className="flex items-center gap-2 h-8">
           <input
             type="range"
             aria-label={label}
@@ -60,16 +60,19 @@ export const Slider: React.FC<SliderProps> = ({
             step={step}
             value={value}
             onChange={handleChange}
+            // Or the reader's keys, which listen on the whole window, would
+            // skip through the recording instead.
+            onKeyDown={(event) => {
+              if (event.key.startsWith("Arrow")) event.stopPropagation();
+            }}
             disabled={disabled}
-            className="flex-grow h-2 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-logo-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-1 w-32 cursor-pointer appearance-none rounded-full bg-fill-strong bg-linear-to-r from-accent to-accent bg-left bg-no-repeat focus-visible:outline-hidden disabled:cursor-default disabled:opacity-45 rtl:bg-right [&:focus-visible::-webkit-slider-thumb]:outline-2 [&:focus-visible::-webkit-slider-thumb]:outline-offset-2 [&:focus-visible::-webkit-slider-thumb]:outline-accent [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-edge [&::-webkit-slider-thumb]:bg-raised"
             style={{
-              background: `linear-gradient(to right, var(--color-background-ui) ${
-                ((value - min) / (max - min)) * 100
-              }%, var(--color-line) ${((value - min) / (max - min)) * 100}%)`,
+              backgroundSize: `${((value - min) / (max - min)) * 100}% 100%`,
             }}
           />
           {showValue && (
-            <span className="text-sm font-medium text-text w-12 text-end">
+            <span className="w-12 text-end text-[13px] text-quiet tabular-nums">
               {formatValue(value)}
             </span>
           )}

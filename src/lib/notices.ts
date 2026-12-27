@@ -47,6 +47,10 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.noModelSelectedTitle",
     explanation: (t) => t("errors.noModelSelected"),
   },
+  MicrophoneLost: {
+    title: "errors.noInputDeviceTitle",
+    explanation: (t) => t("add.micLost"),
+  },
   PostProcessFailed: {
     title: "errors.postProcessFailedTitle",
     explanation: (t) => t("errors.postProcessFailed"),
@@ -57,6 +61,10 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   FilePostProcessFailed: {
     title: "errors.filePostProcessFailedTitle",
     explanation: (t) => t("errors.filePostProcessFailed"),
+  },
+  AutoSaveFailed: {
+    title: "errors.autoSaveFailedTitle",
+    explanation: (t) => t("errors.autoSaveFailed"),
   },
 };
 

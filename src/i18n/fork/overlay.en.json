@@ -1,0 +1,9 @@
+{
+  "overlay": {
+    "starting": "Starting the microphone",
+    "listening": "Recording",
+    "transcribing": "Writing …",
+    "processing": "Polishing …",
+    "loadingModel": "Loading the model …"
+  }
+}

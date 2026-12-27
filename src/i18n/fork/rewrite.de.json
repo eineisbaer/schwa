@@ -1,0 +1,21 @@
+{
+  "rewrite": {
+    "writing": "{{model}} schreibt den Text neu, {{percent}} %.",
+    "writingUnnamed": "Der Text wird neu geschrieben, {{percent}} %.",
+    "waiting": "Der Text wird neu geschrieben, sobald er dran ist.",
+    "readOn": "Du kannst weiterlesen.",
+    "progress": "Fortschritt",
+    "cancel": "Abbrechen",
+    "differs_one": "An einer Stelle anders als vorher",
+    "differs_other": "An {{count}} Stellen anders als vorher",
+    "same": "Die Wörter sind dieselben wie vorher",
+    "done": "Der Text ist neu geschrieben",
+    "mark": "Stellen markieren",
+    "unmark": "Markierung entfernen",
+    "restore": "Alten Text zurückholen",
+    "restored": "Der alte Text ist wieder da",
+    "newAgain": "Neuen Text zurückholen",
+    "restoreFailed": "Der Text ließ sich nicht zurückholen.",
+    "close": "Hinweis schließen"
+  }
+}

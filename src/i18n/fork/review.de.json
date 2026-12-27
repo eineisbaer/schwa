@@ -1,0 +1,60 @@
+{
+  "review": {
+    "button": "Durchgehen",
+    "buttonHelp": "Stellen anhören, die du vielleicht markieren willst",
+    "noAudio": "Zum Durchgehen braucht es den Ton, und der ist gelöscht.",
+    "label": "Stellen durchgehen",
+    "progress": "{{at}} von {{total}}",
+    "close": "Beenden",
+    "question": {
+      "name": "Ist „{{name}}“ ein Name?",
+      "drawn": "Wurde „{{word}}“ gedehnt gesprochen?",
+      "unclear": "Ist hier etwas unverständlich?",
+      "laughter": "Wurde hier gelacht?",
+      "sigh": "Wurde hier geseufzt?",
+      "cough": "Hat hier jemand gehustet?",
+      "sneeze": "Hat hier jemand geniest?",
+      "crying": "Wurde hier geweint?",
+      "door_bell": "Hat es hier an der Tür geklingelt?",
+      "knock": "Hat es hier geklopft?",
+      "telephone": "Hat hier ein Telefon geklingelt?",
+      "applause": "Wurde hier geklatscht?"
+    },
+    "notes": {
+      "drawn": "gedehnt",
+      "unclear": "unverständlich",
+      "laughter": "lacht",
+      "sigh": "seufzt",
+      "cough": "hustet",
+      "sneeze": "niest",
+      "crying": "weint",
+      "door_bell": "Türklingeln im Hintergrund",
+      "knock": "Klopfen im Hintergrund",
+      "telephone": "Telefon klingelt im Hintergrund",
+      "applause": "Applaus"
+    },
+    "nameHelp": "Ja markiert den Namen. Er bleibt stehen.",
+    "noteLabel": "Vermerk im Text",
+    "noteHelp": "Du kannst ihn überschreiben.",
+    "more_one": "auch an {{count}} weiteren Stelle",
+    "more_other": "auch an {{count}} weiteren Stellen",
+    "placesHelp": "Ohne Haken wird die Stelle nicht markiert.",
+    "mark": "Bei {{time}} als Namen markieren",
+    "playPlace": "Stelle bei {{time}} anhören",
+    "again": "Noch mal",
+    "slow": "Langsam",
+    "later": "Später",
+    "reject": "Nein",
+    "accept": "Ja",
+    "keys": {
+      "space": "Leertaste",
+      "slow": "⇧ Leertaste"
+    },
+    "done": "Alles durchgegangen.",
+    "summary": "Übernommen: {{accepted}} · Abgelehnt: {{rejected}} · Offen: {{later}}",
+    "finish": "Schließen",
+    "open_one": "{{count}} möglicher Name ist noch nicht geprüft.",
+    "open_other": "{{count}} mögliche Namen sind noch nicht geprüft.",
+    "openLink": "Jetzt durchgehen"
+  }
+}

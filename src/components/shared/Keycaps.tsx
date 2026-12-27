@@ -11,21 +11,22 @@ interface KeycapsProps {
   /** The binding to draw, e.g. "option+space". */
   binding: string;
   osType: OSType;
-  /** sm: standalone; screen: Demo's drawn screen; line: inline in body text. */
-  size?: "sm" | "screen" | "line";
+  /** sm: standalone; screen: Demo's drawn screen; line: inline in body text; lg: the dictation key. */
+  size?: "sm" | "screen" | "line" | "lg";
   /** Draw every key as held down. */
   pressed?: boolean;
   /** A combination still being captured: dashed, no drop. */
   partial?: boolean;
-  /** Raise the keys on hover/focus of a parent `group/keycaps` control. */
+  /** Light the keys on hover/focus of a parent `group/keycaps` control. */
   lift?: boolean;
   className?: string;
 }
 
 const SIZES = {
-  sm: "h-[30px] min-w-[30px] px-[9px] rounded-[7px] text-small",
-  screen: "h-[24px] min-w-[24px] px-[7px] rounded-[6px] text-[11px]",
-  line: "h-[25px] min-w-[25px] px-[7px] rounded-[6px] text-[13px]",
+  sm: "h-[30px] min-w-[30px] px-[9px] text-[13.5px]",
+  screen: "h-[24px] min-w-[24px] px-[7px] text-[13px]",
+  line: "h-[25px] min-w-[25px] px-[7px] text-[13px]",
+  lg: "h-[52px] min-w-[52px] px-4 text-[20px]",
 };
 
 /** A shortcut binding drawn as physical keycaps. */
@@ -40,12 +41,12 @@ export const Keycaps: React.FC<KeycapsProps> = ({
 }) => {
   const labels = keycapLabels(binding, osType);
   const state = pressed
-    ? "translate-y-[3px] shadow-none bg-plum text-background border-plum"
+    ? "bg-print text-ground"
     : partial
-      ? "translate-y-[3px] shadow-none border-dashed bg-background text-plum border-plum"
-      : `shadow-[0_3px_0_0_var(--color-plum)] bg-background text-plum border-plum ${
+      ? "border border-dashed border-edge text-print"
+      : `bg-plane text-print ${
           lift
-            ? "group-hover/keycaps:-translate-y-[2px] group-hover/keycaps:shadow-[0_5px_0_0_var(--color-plum)] group-focus-visible/keycaps:-translate-y-[2px] group-focus-visible/keycaps:shadow-[0_5px_0_0_var(--color-plum)]"
+            ? "group-hover/keycaps:bg-plane-hover group-focus-visible/keycaps:bg-plane-hover"
             : ""
         }`;
 
@@ -59,7 +60,7 @@ export const Keycaps: React.FC<KeycapsProps> = ({
         <span
           key={i}
           aria-hidden="true"
-          className={`relative inline-flex items-center justify-center border font-display font-semibold leading-none select-none transition-[transform,box-shadow,background-color] duration-[70ms] ease-out ${SIZES[size]} ${state}`}
+          className={`relative inline-flex items-center justify-center rounded-[3px] font-semibold leading-none select-none transition-colors duration-[70ms] motion-reduce:transition-none ${SIZES[size]} ${state}`}
         >
           {label}
         </span>
@@ -69,8 +70,8 @@ export const Keycaps: React.FC<KeycapsProps> = ({
 };
 
 const SLOT_SIZES = {
-  sm: "h-[30px] min-w-[88px] px-[9px] rounded-[7px] text-small",
-  line: "h-[25px] min-w-[64px] px-[8px] rounded-[6px] text-[13px]",
+  sm: "h-[30px] min-w-[88px] px-[9px] text-[13.5px]",
+  line: "h-[25px] min-w-[64px] px-[8px] text-[13px]",
 };
 
 /** Placeholder key shown while a shortcut is being captured. */
@@ -80,7 +81,7 @@ export const KeySlot: React.FC<
   <span
     aria-hidden={children ? undefined : true}
     {...rest}
-    className={`inline-flex translate-y-[3px] items-center justify-center whitespace-nowrap border border-dashed border-plum-pick font-display font-semibold leading-none text-ink-2 animate-key-slot motion-reduce:animate-none ${SLOT_SIZES[size]} ${className}`}
+    className={`inline-flex items-center justify-center whitespace-nowrap rounded-[3px] border border-dashed border-edge font-semibold leading-none text-quiet animate-key-slot motion-reduce:animate-none ${SLOT_SIZES[size]} ${className}`}
   >
     {children}
   </span>

@@ -1,0 +1,55 @@
+{
+  "rail": {
+    "name": "Schwa"
+  },
+  "railInput": {
+    "placeholder": "Link einfügen oder Datei ablegen",
+    "chooseFile": "Datei wählen",
+    "reading": "Link wird gelesen. Esc bricht ab.",
+    "fetchingTool": "yt-dlp wird geladen, {{percent}} %. Esc bricht ab.",
+    "cancel": "Abbrechen",
+    "confirm": "{{count}} Videos gefunden.",
+    "confirmTime": "{{count}} Videos, zusammen {{time}}.",
+    "loadAll": "Alle laden",
+    "invalid": "Das ist kein lesbarer Link. Prüf die Adresse.",
+    "empty": "Unter diesem Link gibt es nichts zu transkribieren.",
+    "failed": "Der Link ging nicht: {{error}}",
+    "copyCommand": "Befehl kopieren"
+  },
+  "railList": {
+    "label": "Transkripte",
+    "empty": "Noch keine Transkripte.",
+    "percent": "{{percent}} %",
+    "leftMinute": "noch unter 1 Minute",
+    "leftOneMinute": "noch etwa 1 Minute",
+    "leftMinutes": "noch etwa {{minutes}} Minuten",
+    "leftHours": "noch etwa {{hours}} Std. {{minutes}} Min.",
+    "queued": "Wartet",
+    "downloading": "{{percent}} % geladen",
+    "readingLink": "Wird gelesen",
+    "readingFile": "Datei wird gelesen",
+    "cancel": "{{title}} abbrechen",
+    "retry": "Noch mal",
+    "remove": "Entfernen",
+    "savedAs": "Gespeichert als {{name}}",
+    "failed": "Fehlgeschlagen. Öffnen und neu versuchen.",
+    "ffmpeg": "Diese Art von Datei kann die App noch nicht lesen. Versuch es mit MP3 oder M4A.",
+    "ytdlp": "yt-dlp ließ sich nicht laden. Prüf die Internetverbindung und versuch es noch mal.",
+    "none": "Nicht transkribiert",
+    "new": "Neu",
+    "kept": "Gemerkt",
+    "modelReady": "bereit",
+    "modelUnloaded": "entladen",
+    "recording": "Aufnahme läuft",
+    "modelList": "Modell wählen",
+    "locked": "Du kannst das Modell wechseln, sobald alle Transkriptionen fertig sind.",
+    "storage": "Aufnahmen belegen {{size}}.",
+    "refused": "Die Seite hat den Download abgelehnt. Versuch es später noch mal.",
+    "fetchingTool": "yt-dlp wird geladen, {{percent}} %"
+  },
+  "drop": {
+    "one": "Loslassen, um die Datei zu transkribieren",
+    "many": "Loslassen, um {{count}} Dateien zu transkribieren",
+    "after": "Du findest sie rechts in der Liste."
+  }
+}

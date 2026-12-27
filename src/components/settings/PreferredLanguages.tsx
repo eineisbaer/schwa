@@ -129,9 +129,10 @@ const LanguageMenu: React.FC<{
       onMouseDown={(e) => {
         if (e.target !== inputRef.current) e.preventDefault();
       }}
-      className="absolute end-0 top-full z-50 mt-1 w-[248px] overflow-hidden rounded-lg border border-line bg-background text-start shadow-lg"
+      ref={(menu) => menu?.scrollIntoView({ block: "nearest" })}
+      className="absolute end-0 top-full z-50 mt-1 w-[248px] overflow-hidden rounded-panel border border-line bg-ground text-start shadow-[0_10px_34px_rgb(0_0_0/0.2)] dark:bg-side"
     >
-      <label className="flex items-center gap-2 border-b border-line px-3 text-ink-3">
+      <label className="flex items-center gap-2 border-b border-line px-3 text-quiet">
         <SearchIcon />
         <input
           ref={inputRef}
@@ -147,10 +148,10 @@ const LanguageMenu: React.FC<{
             // Escape with a query clears it; without one, the menu closes.
             if (picker.onKeyDown(e)) e.stopPropagation();
           }}
-          className="h-9 w-full min-w-0 bg-transparent text-sm text-text outline-none placeholder:text-ink-3"
+          className="h-9 w-full min-w-0 bg-transparent text-[13px] text-print outline-none placeholder:text-quiet"
         />
       </label>
-      <div className="max-h-56 overflow-y-auto p-1">
+      <div className="max-h-56 overflow-y-auto p-1.5">
         {rows.map((l) => {
           const name = picker.nameOf(l.code);
           const picked = languages.includes(l.code);
@@ -166,10 +167,10 @@ const LanguageMenu: React.FC<{
               onClick={() => picker.toggle(l.code)}
               // Picked rows are only ticked: unlike Dropdown's one choice,
               // several fills would stack into stripes.
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors disabled:cursor-default ${
+              className={`flex w-full cursor-pointer items-center gap-2 rounded-chip px-2.5 py-1.5 text-start text-[13px] transition-colors disabled:cursor-default ${
                 highlighted
-                  ? "bg-wash"
-                  : "hover:bg-wash disabled:hover:bg-transparent"
+                  ? "bg-fill-strong"
+                  : "hover:bg-fill disabled:hover:bg-transparent"
               }`}
             >
               <span
@@ -179,10 +180,10 @@ const LanguageMenu: React.FC<{
                 {l.native}
               </span>
               {l.native !== name && (
-                <span className="truncate text-xs text-ink-3">{name}</span>
+                <span className="truncate text-quiet">{name}</span>
               )}
               <span
-                className={`ms-auto flex w-4 shrink-0 ${locked ? "text-ink-3" : "text-ink-2"}`}
+                className={`ms-auto flex w-4 shrink-0 ${locked ? "text-quiet opacity-45" : "text-accent"}`}
               >
                 {picked && <CheckIcon />}
               </span>
@@ -190,7 +191,7 @@ const LanguageMenu: React.FC<{
           );
         })}
         {!rows.length && (
-          <div className="px-2 py-3 text-center text-xs text-ink-3">
+          <div className="px-2 py-3 text-center text-[13px] text-quiet">
             {t("settings.general.preferredLanguages.noMatch", {
               query: query.trim(),
             })}
@@ -269,7 +270,7 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
   );
   const moreLabel = hidden.length ? languageList(hidden, ui) : undefined;
   const moreClasses =
-    "inline-flex h-[26px] shrink-0 items-center rounded-md px-2 text-xs font-medium tabular-nums";
+    "inline-flex h-[26px] shrink-0 items-center rounded-chip px-2 text-[13px] font-medium tabular-nums";
 
   const weak = languages.filter(isWeakLanguage);
 
@@ -319,8 +320,8 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
                 aria-expanded={open}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={toggleMenu}
-                className={`${moreClasses} cursor-pointer transition-colors hover:bg-line hover:text-text ${
-                  open ? "bg-line text-text" : "bg-wash text-ink-2"
+                className={`${moreClasses} cursor-pointer transition-colors hover:bg-fill-strong hover:text-print ${
+                  open ? "bg-fill-strong text-print" : "bg-fill text-quiet"
                 }`}
               >
                 {`+${hidden.length}`}
@@ -338,9 +339,9 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
             aria-expanded={open}
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleMenu}
-            className={`inline-flex h-[26px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md text-xs font-medium transition-colors hover:bg-wash hover:text-text ${
+            className={`inline-flex h-[26px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-chip text-[13px] font-medium transition-colors hover:bg-fill hover:text-print ${
               languages.length ? "w-[26px]" : "px-2"
-            } ${open ? "bg-wash text-text" : "text-ink-2"}`}
+            } ${open ? "bg-fill text-print" : "text-quiet"}`}
           >
             <PlusIcon />
             {/* With nothing picked, + alone would say too little. */}
@@ -357,7 +358,7 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
       </SettingContainer>
 
       {weak.length > 0 && (
-        <p className="-mt-1 mb-0 px-4 pb-2 text-end text-xs text-ink-3">
+        <p className="-mt-1 mb-0 pb-2 text-end text-[12px] text-quiet">
           {t("settings.general.preferredLanguages.weak", {
             languages: languageList(weak, ui),
           })}

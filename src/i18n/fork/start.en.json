@@ -1,0 +1,80 @@
+{
+  "start": {
+    "step": "{{step}} of {{count}}",
+    "back": "Back",
+    "next": "Continue",
+    "later": "Later",
+    "skip": "Skip",
+    "finish": "Done",
+    "languages": {
+      "title": "Which languages do you speak?",
+      "sub": "The app writes down what you say. Everything stays on this Mac.",
+      "group": "Languages",
+      "more": "Another language",
+      "search": "Search languages",
+      "noMatch": "No language found.",
+      "pickOne": "Pick at least one language.",
+      "weak": "{{languages}} is not recognised well yet.",
+      "script": "Chinese script",
+      "zh-Hans": "Simplified",
+      "zh-Hant": "Taiwan",
+      "zh-HK": "Hong Kong"
+    },
+    "permissions": {
+      "title": "Microphone and Accessibility",
+      "titleOther": "Microphone",
+      "sub": "You only need these to dictate. Files and links work without them.",
+      "microphone": "Microphone",
+      "microphoneWhy": "So the app can hear you.",
+      "accessibility": "Accessibility",
+      "accessibilityWhy": "So your shortcut works everywhere and the text arrives where you are writing.",
+      "allow": "Allow",
+      "allowName": "Allow {{name}}",
+      "openSettings": "Open Settings",
+      "allowed": "Allowed",
+      "waiting": "Waiting …",
+      "turnOn": "Turn Schwa on in System Settings, then come back."
+    },
+    "try": {
+      "title": "Try speaking once",
+      "how": "Hold <keys/>, say a sentence and let go.",
+      "loading": "You can speak in a moment. Speech recognition is still loading.",
+      "field": "Practice field",
+      "placeholder": "Your sentence appears here",
+      "listening": "I’m listening.",
+      "letGo": "Let go when you are done.",
+      "tapAgain": "Press again when you are done.",
+      "writing": "Writing …",
+      "done": "There is your sentence. It works.",
+      "nothingTyped": "The text did not arrive. Click into the field and speak again.",
+      "silent": "The microphone sent no sound. Pick another one:",
+      "noWords": "I didn’t catch any words. Speak once more.",
+      "slow": "That took {{wait}}.",
+      "faster": "Use faster recognition",
+      "keys": "Change keys",
+      "keysCancel": "Cancel",
+      "restart": "Nothing happens? Restart",
+      "atLogin": "Start when I log in to the Mac",
+      "blocked": "A permission is still missing for dictation. Files and links already work.",
+      "allowNow": "Allow now"
+    },
+    "download": {
+      "later": "After this, speech recognition loads in the background ({{size}}).",
+      "loading": "Loading speech recognition: {{percent}}",
+      "loadingLeft": "Loading speech recognition: {{percent}}, {{time}} left",
+      "checking": "Checking speech recognition …",
+      "failed": "Speech recognition did not load.",
+      "retry": "Try again"
+    },
+    "replace": {
+      "title": "Which speech recognition?",
+      "sub": "It runs on this Mac.",
+      "pick": "Recommended",
+      "faster": "Faster",
+      "accurate": "More accurate",
+      "all": "Show all",
+      "download": "Download ({{size}})",
+      "use": "Use it"
+    }
+  }
+}

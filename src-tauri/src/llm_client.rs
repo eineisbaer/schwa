@@ -187,13 +187,13 @@ fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<Header
     headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     headers.insert(
         REFERER,
-        HeaderValue::from_static("https://github.com/cjpais/Handy"),
+        HeaderValue::from_static("https://github.com/eineisbaer/schwa"),
     );
     headers.insert(
         USER_AGENT,
-        HeaderValue::from_static("Handy/1.0 (+https://github.com/cjpais/Handy)"),
+        HeaderValue::from_static("Schwa/1.0 (+https://github.com/eineisbaer/schwa)"),
     );
-    headers.insert("X-Title", HeaderValue::from_static("Handy"));
+    headers.insert("X-Title", HeaderValue::from_static("Schwa"));
 
     // Provider-specific auth headers
     if !api_key.is_empty() {
@@ -718,6 +718,20 @@ pub async fn fetch_models(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn requests_name_this_app() {
+        let provider = crate::settings::get_default_settings().post_process_providers[0].clone();
+        let headers = build_headers(&provider, "").unwrap();
+        for name in ["referer", "user-agent", "x-title"] {
+            let value = headers[name].to_str().unwrap();
+            assert!(
+                !value.contains("Handy") && !value.contains("cjpais"),
+                "{value}"
+            );
+        }
+        assert_eq!(headers["x-title"], "Schwa");
+    }
     use std::fmt;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 

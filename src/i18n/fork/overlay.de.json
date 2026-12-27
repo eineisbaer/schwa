@@ -1,0 +1,9 @@
+{
+  "overlay": {
+    "starting": "Mikrofon startet",
+    "listening": "Nimmt auf",
+    "transcribing": "Schreibt …",
+    "processing": "Überarbeitet …",
+    "loadingModel": "Lädt das Modell …"
+  }
+}

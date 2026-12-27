@@ -1,0 +1,18 @@
+{
+  "player": {
+    "back": "−5 s",
+    "backName": "Back 5 seconds",
+    "forward": "+5 s",
+    "forwardName": "Forward 5 seconds",
+    "play": "Play",
+    "pause": "Pause",
+    "position": "Position and length",
+    "speed": "Speed {{speed}}×",
+    "speedName": "Speed",
+    "speedChoice": "{{speed}}×",
+    "normal": "{{speed}}× (normal)",
+    "basic": "Sound in basic quality only",
+    "gone": "The recording is gone.",
+    "goneWithText": "The recording is gone. Your text stays."
+  }
+}

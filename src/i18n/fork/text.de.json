@@ -1,0 +1,13 @@
+{
+  "text": {
+    "label": "Transkript",
+    "playFrom": "Ab {{time}} abspielen",
+    "until": "bis {{time}}",
+    "edit": "Satz verbessern",
+    "follow": "Zur Abspielstelle",
+    "notSeparated": "Noch ist nicht erkannt, wer was sagt.",
+    "pause_one": "Pause von {{count}} Sekunde",
+    "pause_other": "Pause von {{count}} Sekunden",
+    "unclear": "Unverständlich, ein Punkt je Sekunde"
+  }
+}

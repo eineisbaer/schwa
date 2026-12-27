@@ -1,0 +1,32 @@
+{
+  "speakers": {
+    "separate": "Separate speakers",
+    "separating": "Separating speakers …",
+    "count_one": "{{count}} speaker",
+    "count_other": "{{count}} speakers",
+    "list": "Speakers",
+    "rename": "Change name",
+    "nameOf": "Name of {{name}}",
+    "share": "{{percent}} of the talking",
+    "assign": "Choose another speaker",
+    "thisPassage": "This paragraph is really said by:",
+    "someoneNew": "Someone else",
+    "sameAs": "{{name}} is everywhere the same person as:",
+    "merge": "Merge with …",
+    "mergeWith": "Merge {{name}} with",
+    "merged": "Merged as {{name}}",
+    "hint": "Is just one paragraph someone else's? Click the arrow beside the name in the text.",
+    "remove": "Remove speakers again",
+    "removed": "Speakers removed",
+    "undo": "Undo",
+    "needsModel": "To separate, the app downloads {{size}} once. Then it separates by itself.",
+    "load": "Download and separate",
+    "loading": "Downloading, {{percent}} %",
+    "cancel": "Cancel",
+    "oneVoice": "Only one voice found",
+    "busy": "This recording is being worked on",
+    "failed": "The speakers could not be separated",
+    "retry": "Try again",
+    "renameCode": "Type I if this voice asks the questions"
+  }
+}

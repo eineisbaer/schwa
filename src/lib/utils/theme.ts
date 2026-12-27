@@ -1,15 +1,9 @@
 import { commands, type Theme } from "@/bindings";
 
 /**
- * Appearance theme handling.
- *
- * Handy already ships a full light palette and a full dark palette (see
- * `App.css`). This module lets the user pick which one is used instead of
- * always following the OS:
- *  - `system` removes the override so the `prefers-color-scheme` media query
- *    governs (the historical behaviour).
- *  - `light` / `dark` set `data-theme` on the document root, whose
- *    higher-specificity CSS selectors win over the media query.
+ * Light or dark (see `styles/theme.css`):
+ *  - `system` follows the Mac through the `prefers-color-scheme` media query.
+ *  - `light` / `dark` set `data-theme` on the document root, which wins over it.
  *
  * The choice is persisted in `AppSettings` (source of truth) and mirrored to
  * localStorage so it can be applied synchronously on boot, before React mounts,

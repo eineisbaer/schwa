@@ -439,14 +439,6 @@ async changeAppLanguageSetting(language: string) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
-async changeUpdateChecksSetting(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_update_checks_setting", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async changeShowWhatsNewOnUpdateSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_show_whats_new_on_update_setting", { enabled }) };
@@ -551,14 +543,6 @@ async runKeyboardDiagnostic(durationSecs: number | null) : Promise<Result<Keyboa
     else return { status: "error", error: e  as any };
 }
 },
-async triggerUpdateCheck() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("trigger_update_check") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async showMainWindowCommand() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("show_main_window_command") };
@@ -578,9 +562,6 @@ async cancelOperation() : Promise<void> {
 },
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
-},
-async isUpdateChecksLocked() : Promise<boolean> {
-    return await TAURI_INVOKE("is_update_checks_locked");
 },
 async getAppDirPath() : Promise<Result<string, string>> {
     try {
@@ -953,6 +934,57 @@ async unloadModelManually() : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+async changeSeparateSpeakersSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_separate_speakers_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Separates the voices of an entry from its recording, without transcribing
+ * it again.
+ */
+async separateSpeakers(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("separate_speakers", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async renameSpeaker(id: number, speaker: number, name: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("rename_speaker", { id, speaker, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getSpeakerModel() : Promise<SpeakerModel> {
+    return await TAURI_INVOKE("get_speaker_model");
+},
+/**
+ * Progress, completion, cancellation and failure use the model download
+ * events under `SPEAKER_MODEL_ID`.
+ */
+async downloadSpeakerModel() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("download_speaker_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async deleteSpeakerModel() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_speaker_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async getHistoryEntries(cursor: number | null, limit: number | null) : Promise<Result<PaginatedHistory, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_history_entries", { cursor, limit }) };
@@ -961,17 +993,134 @@ async getHistoryEntries(cursor: number | null, limit: number | null) : Promise<R
     else return { status: "error", error: e  as any };
 }
 },
-async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
+/**
+ * The timings of an entry's transcript, loaded on demand; `null` if it has
+ * none.
+ */
+async getHistoryCues(id: number) : Promise<Result<Cues | null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("toggle_history_entry_saved", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("get_history_cues", { id }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
-async getAudioFilePath(fileName: string) : Promise<Result<string, string>> {
+async getPreviousCues(id: number) : Promise<Result<Cues | null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("get_audio_file_path", { fileName }) };
+    return { status: "ok", data: await TAURI_INVOKE("get_previous_cues", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Swaps the text with the one from before the last new transcription.
+ */
+async restorePreviousText(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_previous_text", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stores edited words, speakers and notes; returns the new revision.
+ */
+async saveHistoryCues(id: number, revision: number, cues: Cues, speakerNames: string[]) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_history_cues", { id, revision, cues, speakerNames }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stores the edited text of an entry without times; returns the new revision.
+ */
+async saveHistoryText(id: number, revision: number, text: string) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_history_text", { id, revision, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async renameHistoryEntry(id: number, name: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("rename_history_entry", { id, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Keeps what was typed on top of the "Uni" document, for this export and the
+ * next.
+ */
+async saveDocumentHead(id: number, head: DocumentHead) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_document_head", { id, head }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Measures the pauses of an entry that has none stored yet.
+ */
+async measurePauses(id: number) : Promise<Result<Pause[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("measure_pauses", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The places worth a look in entry `id`, and what was decided about them.
+ */
+async getReview(id: number) : Promise<Result<Review, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_review", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Keeps what was rejected and where going through stopped.
+ */
+async saveReviewDecisions(id: number, decisions: Decisions) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_review_decisions", { id, decisions }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async searchTranscripts(query: string) : Promise<Result<SearchHit[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("search_transcripts", { query }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies to reading, copying and exporting alike.
+ */
+async changeTranscriptStyleSetting(style: TranscriptStyle) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_transcript_style_setting", { style }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("toggle_history_entry_saved", { id }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -986,11 +1135,33 @@ async deleteHistoryEntry(id: number) : Promise<Result<null, string>> {
 }
 },
 /**
- * Queues the entry to be transcribed again with the current model. Its
+ * Deletes the recording of an entry and keeps its text.
+ */
+async deleteHistoryAudio(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_history_audio", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Bytes that all recordings take up.
+ */
+async getRecordingsSize() : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_recordings_size") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Queues the entry to be transcribed again and keeps its old text. Its
  * progress and outcome arrive as `TranscriptionJob` events.
  */
-async retryHistoryEntryTranscription(id: number) : Promise<void> {
-    await TAURI_INVOKE("retry_history_entry_transcription", { id });
+async retryHistoryEntryTranscription(id: number, options: JobOptions) : Promise<void> {
+    await TAURI_INVOKE("retry_history_entry_transcription", { id, options });
 },
 /**
  * Stops the entry's background transcription: a queued one is dropped, a
@@ -1001,12 +1172,155 @@ async cancelHistoryEntryTranscription(id: number) : Promise<void> {
     await TAURI_INVOKE("cancel_history_entry_transcription", { id });
 },
 /**
+ * Writes the transcript into the transcripts folder; returns the new files.
+ */
+async exportHistoryEntry(id: number, formats: ExportFormat[]) : Promise<Result<string[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_history_entry", { id, formats }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Copies the best sound there is of the entry into the transcripts folder;
+ * returns the new file.
+ */
+async exportHistoryAudio(id: number) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_history_audio", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the entry's last saved file in Finder.
+ */
+async revealSavedTranscript(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reveal_saved_transcript", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeAutoSaveSetting(enabled: boolean, dir: string | null, formats: ExportFormat[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_auto_save_setting", { enabled, dir, formats }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Reads what is behind a link, without downloading it.
+ */
+async checkLink(url: string) : Promise<Result<LinkPreview, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("check_link", { url }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Queues the items to be downloaded and transcribed, one at a time.
+ */
+async importLinks(items: LinkItem[], options: JobOptions) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("import_links", { items, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getLinkImports() : Promise<Result<LinkImport[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_link_imports") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stops a waiting or running import, or removes a failed one.
+ */
+async cancelLinkImport(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("cancel_link_import", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async retryLinkImport(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retry_link_import", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Which optional helper programs are there.
+ */
+async getToolStatus() : Promise<Result<ToolStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_tool_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Adds an audio or video file to History and queues its transcription.
  * Fails without adding anything if the file has no audio Handy can read.
  */
-async transcribeFile(path: string) : Promise<Result<HistoryEntry, string>> {
+async transcribeFile(path: string, options: JobOptions) : Promise<Result<HistoryEntry, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("transcribe_file", { path }) };
+    return { status: "ok", data: await TAURI_INVOKE("transcribe_file", { path, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async startEntryRecording() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_entry_recording") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stops recording, keeps the sound and returns its length in milliseconds.
+ */
+async stopEntryRecording() : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("stop_entry_recording") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds the recorded sound to History and queues its transcription.
+ */
+async transcribeEntryRecording(options: JobOptions) : Promise<Result<HistoryEntry, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("transcribe_entry_recording", { options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Throws the sound away, also while it is being recorded.
+ */
+async discardEntryRecording() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("discard_entry_recording") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1065,20 +1379,24 @@ async dismissOverlayNotice() : Promise<void> {
 
 export const events = __makeEvents__<{
 historyUpdatePayload: HistoryUpdatePayload,
+linkImportsChanged: LinkImportsChanged,
 noticesChanged: NoticesChanged,
 recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
-transcriptionJob: TranscriptionJob
+transcriptionJob: TranscriptionJob,
+ytDlpProgress: YtDlpProgress
 }>({
 historyUpdatePayload: "history-update-payload",
+linkImportsChanged: "link-imports-changed",
 noticesChanged: "notices-changed",
 recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 transcriptionCompleteEvent: "transcription-complete-event",
-transcriptionJob: "transcription-job"
+transcriptionJob: "transcription-job",
+ytDlpProgress: "yt-dlp-progress"
 })
 
 /** user-defined constants **/
@@ -1115,7 +1433,7 @@ shortcut_activation?: ShortcutActivation;
  * Hold-or-toggle only: a press held at least this long is push-to-talk,
  * anything shorter is a tap that locks recording on.
  */
-hold_threshold_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: number; sound_theme?: SoundTheme; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; show_whats_new_on_update?: boolean; 
+hold_threshold_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: number; sound_theme?: SoundTheme; start_hidden?: boolean; autostart_enabled?: boolean; show_whats_new_on_update?: boolean; 
 /**
  * The app version whose What's New the user has already seen. Fresh installs
  * default to the current version (nothing is "new" to them). Existing users
@@ -1132,7 +1450,19 @@ selected_channel?: number | null; clamshell_microphone?: string | null; selected
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; 
+/**
+ * Saves every finished file or link transcript to `auto_save_dir`.
+ */
+auto_save_enabled?: boolean; 
+/**
+ * `None` is `Transcripts` on the desktop.
+ */
+auto_save_dir?: string | null; auto_save_formats?: ExportFormat[]; 
+/**
+ * Tells the voices of file and link transcripts apart.
+ */
+separate_speakers?: boolean; transcript_style?: TranscriptStyle; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1212,7 +1542,78 @@ export type ChineseScript =
  */
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
+/**
+ * A piece of text and when it was spoken, in milliseconds from the start of
+ * the recording.
+ */
+export type Cue = { start_ms: number; end_ms: number; 
+/**
+ * Trimmed. The model's words, or the transcript's after [`align_to_text`].
+ */
+text: string; 
+/**
+ * Who said it, counted from 0 by first appearance; `None` if the voices
+ * were not separated.
+ */
+speaker?: number | null; 
+/**
+ * Set if only the verbatim text keeps it.
+ */
+mark?: CueMark | null }
+/**
+ * How fine a model's timings are.
+ */
+export type CueKind = 
+/**
+ * One cue per word.
+ */
+"word" | 
+/**
+ * One cue per segment, usually a sentence.
+ */
+"segment"
+/**
+ * Why the smoothed text leaves a word out.
+ */
+export type CueMark = 
+/**
+ * A hesitation: "äh", "ähm".
+ */
+"filler" | 
+/**
+ * Said again right after: the first "wo du" in "wo du wo du".
+ */
+"repeat" | 
+/**
+ * Broken off: "Sor-".
+ */
+"broken"
+/**
+ * What stands on top of a "Uni" document, as someone typed it.
+ */
+export type DocumentHead = { interviewer: string; date: string; place: string; time: string; duration: string;
+/**
+ * The person asked: their name, or a code such as "B1".
+ */
+person: string; age: string; gender: string }
+/**
+ * Every cue of a transcript, in order.
+ */
+export type Cues = { kind: CueKind; items: Cue[]; 
+/**
+ * Measured in the sound; `None` if that was never done.
+ */
+pauses?: Pause[] | null; notes: Note[] }
 export type CustomSounds = { start: boolean; stop: boolean }
+/**
+ * What a person decided while going through, kept with the recording.
+ */
+export type Decisions = { rejected: Suggestion[];
+/**
+ * Where going through stopped.
+ */
+at: Suggestion | null }
+export type ExportFormat = "txt" | "rtf" | "srt" | "vtt" | "json"
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
 /**
@@ -1227,7 +1628,53 @@ language: string | null;
 /**
  * How that language was chosen; `None` before it was recorded.
  */
-language_source: LanguageSource | null }
+language_source: LanguageSource | null; 
+/**
+ * Whether timings are stored; `get_cues` loads them.
+ */
+has_cues: boolean; 
+/**
+ * Length of the recording; `None` before it was recorded.
+ */
+duration_ms: number | null; 
+/**
+ * The link it was downloaded from.
+ */
+source_url: string | null; 
+/**
+ * The file the transcript was last saved to.
+ */
+saved_path: string | null; 
+/**
+ * One per separated voice, "" while unnamed; empty if the voices were
+ * not separated.
+ */
+speaker_names: string[]; 
+/**
+ * The name someone gave it; `None` while it goes by its own title.
+ */
+name: string | null; 
+/**
+ * The id of the model that wrote the text; `None` before it was recorded.
+ */
+model: string | null; 
+/**
+ * Goes up with every change of text, speakers or notes.
+ */
+revision: number; 
+/**
+ * Whether the text from before the last new transcription is still there.
+ */
+has_previous: boolean;
+/**
+ * What was typed on top of the "Uni" document; `None` before that.
+ */
+document_head: DocumentHead | null;
+/**
+ * The sound of the file or link as it came, beside the recording; `None`
+ * for the microphone.
+ */
+original_name: string | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * Result of changing keyboard implementation
@@ -1237,6 +1684,14 @@ export type ImplementationChangeResult = { success: boolean;
  * List of binding IDs that were reset to defaults due to incompatibility
  */
 reset_bindings: string[] }
+/**
+ * What one transcription runs with, apart from the settings for dictation.
+ */
+export type JobOptions = { 
+/**
+ * `None` is the model selected for dictation.
+ */
+model: string | null; speakers: boolean }
 export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_pid: number | null; culprit_name: string | null; 
 /**
  * Counts only — key identity is deliberately never captured.
@@ -1307,6 +1762,33 @@ export type LanguageStatus =
  * Auto can't work here; `language` is used instead.
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
+/**
+ * One video behind a pasted link, on its way into History.
+ */
+export type LinkImport = { id: number; url: string; title: string; duration_secs: number | null; status: LinkImportStatus }
+export type LinkImportStatus = { state: "waiting" } | 
+/**
+ * `percent` of the audio is downloaded.
+ */
+{ state: "downloading"; percent: number } | 
+/**
+ * Downloaded, and being read into a recording.
+ */
+{ state: "reading" } | 
+/**
+ * Kept until it is retried or removed.
+ */
+{ state: "failed"; error: string }
+/**
+ * All imports that are not done yet, oldest first.
+ */
+export type LinkImportsChanged = { imports: LinkImport[] }
+export type LinkItem = { url: string; title: string; duration_secs: number | null }
+export type LinkPreview = { items: LinkItem[]; 
+/**
+ * So many that the person should confirm first.
+ */
+confirm: boolean }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
@@ -1335,6 +1817,14 @@ sha256: string | null } } |
  */
 "Local"
 export type ModelUnloadTimeout = "never" | "immediately" | "min_2" | "min_5" | "min_10" | "min_15" | "hour_1" | "sec_15"
+/**
+ * Something heard that is no word, written in by hand: "lacht".
+ */
+export type Note = { at_ms: number; 
+/**
+ * Without its brackets.
+ */
+text: string }
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.
@@ -1343,8 +1833,8 @@ detail: string | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
-export type NoticeLevel = 
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "AutoSaveFailed" | "MicrophoneLost"
+export type NoticeLevel =
 /**
  * Nothing came out, or Handy can't do its job.
  */
@@ -1358,7 +1848,11 @@ export type NoticeLevel =
  * overlay: a file job finishes while the user is doing something else, and
  * `Model` is a switch the user made in Settings or the tray.
  */
-export type NoticeSource = "dictation" | "file" | "model"
+export type NoticeSource = "dictation" | "file" | "model" |
+/**
+ * A new entry being recorded with the microphone.
+ */
+"recording"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -1378,6 +1872,10 @@ export type OverlayPosition = "top" | "bottom"
 export type OverlayStyle = "none" | "minimal" | "live"
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
+/**
+ * A silence, in milliseconds from the start of the recording.
+ */
+export type Pause = { start_ms: number; end_ms: number }
 export type PermissionAccess = "allowed" | "denied" | "unknown"
 /**
  * Request format a post-processing endpoint speaks. Built-in providers have a
@@ -1420,6 +1918,26 @@ export type RecordingStateEvent = { phase: RecordingPhase }
  * A retired ONNX model found on disk.
  */
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
+/**
+ * The suggestions for a recording and what was decided about them.
+ */
+export type Review = ({ rejected: Suggestion[];
+/**
+ * Where going through stopped.
+ */
+at: Suggestion | null }) & { found: Suggestion[] }
+/**
+ * The first place in an entry where a search found something.
+ */
+export type SearchHit = { id: number; 
+/**
+ * When it is said; `None` without times, or if only the name matches.
+ */
+at_ms: number | null; before: string; hit: string; after: string; 
+/**
+ * How often it occurs in this entry.
+ */
+count: number }
 export type SecretMap = Partial<{ [key in string]: string }>
 export type SecureInputStatus = { 
 /**
@@ -1473,6 +1991,7 @@ export type ShortcutActivation =
 "hold_or_toggle"
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 export type SoundTheme = "marimba" | "pop" | "custom"
+export type SpeakerModel = { downloaded: boolean; size_mb: number }
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
@@ -1506,11 +2025,55 @@ export type StreamTextEvent = { committed: string; tentative: string }
  */
 export type StreamWorkKind = "transcribing" | "polishing"
 /**
+ * One place, tied to its time so that editing the text does not move it.
+ */
+export type Suggestion = { kind: SuggestionKind; start_ms: number; end_ms: number;
+/**
+ * The name or the drawn-out word as written, the kind of sound
+ * ("laughter"), or nothing.
+ */
+text: string }
+export type SuggestionKind =
+/**
+ * A person, place or organisation.
+ */
+"name" |
+/**
+ * Laughter, a door bell and the like.
+ */
+"sound" |
+/**
+ * Somebody speaks and no word is written.
+ */
+"unclear" |
+/**
+ * A word spoken much longer than usual.
+ */
+"drawn"
+/**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
  * and `Dark` force one of the two palettes Handy already ships.
  */
 export type Theme = "system" | "light" | "dark"
+export type ToolStatus = { 
+/**
+ * The version of the app's own `yt-dlp`; none before the first link.
+ */
+yt_dlp: string | null; ffmpeg: boolean }
 export type TranscribeAcceleratorSetting = "auto" | "cpu" | "gpu"
+/**
+ * How a transcript is shown, copied and exported. Stored is always all of it.
+ */
+export type TranscriptStyle = 
+/**
+ * With hesitations, repeated words and every pause.
+ */
+"verbatim" | "smooth" |
+/**
+ * As a university course wants it: see section 7a of the reading window
+ * spec.
+ */
+"uni"
 /**
  * Emitted when a dictation finishes (not on cancel); onboarding uses it to measure speed.
  */
@@ -1555,6 +2118,10 @@ export type TranscriptionOutcome =
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 export type VadBackend = "silero" | "earshot"
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
+/**
+ * `yt-dlp` itself is being fetched: `percent` of it, then nothing once done.
+ */
+export type YtDlpProgress = { percent: number | null }
 
 /** tauri-specta globals **/
 

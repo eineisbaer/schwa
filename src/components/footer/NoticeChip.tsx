@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
+import { CircleAlert, TriangleAlert } from "lucide-react";
 import { useNoticeStore } from "@/stores/noticeStore";
 
 /** Counts the active notices and opens the panel that lists them. */
@@ -42,18 +42,26 @@ const NoticeChip: React.FC = () => {
         ? errorText
         : warningText;
 
+  const Icon = errors > 0 ? CircleAlert : TriangleAlert;
+
+  // Only the count is visible; the words are the name and show under the pointer.
   return (
     <button
       type="button"
       data-notices
       aria-expanded={panelOpen}
+      aria-label={chipText}
+      title={chipText}
       onClick={panelOpen ? hide : openPanel}
-      className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm text-ink-2 transition-colors hover:text-text aria-expanded:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-control px-2 text-[13px] leading-4 font-medium hover:bg-fill aria-expanded:bg-fill-strong"
     >
-      <NoticeBadgeIcon
-        className={`h-3 w-3 ${errors > 0 ? "text-error" : "text-warning"}`}
+      <Icon
+        aria-hidden
+        size={16}
+        strokeWidth={1.75}
+        className={errors > 0 ? "text-error" : "text-warning"}
       />
-      {chipText}
+      {notices.length}
     </button>
   );
 };

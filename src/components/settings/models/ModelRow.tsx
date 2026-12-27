@@ -58,7 +58,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
       case "loading":
         return (
           <Loader2
-            className="size-[18px] animate-spin text-ink-3"
+            className="size-[18px] animate-spin text-quiet"
             aria-hidden="true"
           />
         );
@@ -71,7 +71,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
 
   // Page-only states; the table handles downloads, custom and old models.
   const line = asking ? (
-    <span className="text-text">
+    <span className="text-print">
       {t(on ? "settings.models.deleteAskActive" : "settings.models.deleteAsk", {
         name: entry.name,
         size,
@@ -101,7 +101,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   };
 
   const slotClass =
-    "grid size-[24px] cursor-pointer place-items-center rounded-[7px] text-ink-3 hover:bg-line hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary";
+    "grid size-[24px] cursor-pointer place-items-center rounded-chip text-quiet hover:bg-fill-strong hover:text-print";
   const slot = (() => {
     if (download) {
       const label = t("settings.models.cancelDownload", { name: entry.name });
@@ -131,7 +131,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
           }}
           title={label}
           aria-label={label}
-          className={`${slotClass} opacity-40 transition-opacity group-hover:opacity-100 focus-visible:opacity-100`}
+          className={`${slotClass}`}
         >
           <Trash2 className="size-[14px]" aria-hidden="true" />
         </button>
@@ -139,7 +139,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
     }
     // Where the trash was: the reason it's gone.
     if (locked && on)
-      return <Lock className="size-[13px] text-ink-3" aria-hidden="true" />;
+      return <Lock className="size-[13px] text-quiet" aria-hidden="true" />;
     return <span />;
   })();
 

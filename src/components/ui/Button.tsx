@@ -13,51 +13,39 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   size?: "sm" | "md" | "lg";
 }
 
+// The looks of src/ui/Button.tsx, under this component's names.
+const PLAIN = "border-line bg-ground text-print enabled:hover:bg-fill";
+const BARE = "border-transparent enabled:hover:bg-fill";
+
+const VARIANTS = {
+  primary:
+    "border-transparent bg-accent text-on-accent enabled:hover:opacity-90",
+  "primary-soft": PLAIN,
+  secondary: PLAIN,
+  outline: PLAIN,
+  warning: PLAIN,
+  danger: "border-line bg-ground text-error enabled:hover:bg-fill",
+  "danger-ghost": `${BARE} text-error`,
+  ghost: `${BARE} text-current`,
+};
+
+const SIZES = {
+  sm: "min-h-8 px-3",
+  md: "min-h-8 px-3",
+  lg: "min-h-9 px-4",
+};
+
 export const Button: React.FC<ButtonProps> = ({
   children,
   className = "",
   variant = "primary",
   size = "md",
   ...props
-}) => {
-  const baseClasses =
-    "font-medium rounded-lg border focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
-
-  const variantClasses = {
-    primary:
-      "text-white bg-background-ui border-background-ui hover:bg-background-ui/80 hover:border-background-ui/80 focus:ring-1 focus:ring-background-ui",
-    "primary-soft":
-      "text-text bg-logo-primary/20 border-transparent hover:bg-logo-primary/20 focus:ring-1 focus:ring-logo-primary",
-    secondary:
-      "bg-wash border-line hover:bg-logo-primary/20 hover:border-logo-primary focus:outline-none",
-    // For screens where secondary's grey fill reads as disabled (onboarding)
-    outline:
-      "text-text bg-background border-line-strong hover:border-plum focus-visible:ring-1 focus-visible:ring-logo-primary",
-    // Secondary's neutral resting look, but hover/focus use the semantic
-    // --color-warning token (theme.css) instead of the pink accent — for
-    // buttons sitting on warning surfaces like SecureInputWarning
-    warning:
-      "text-text bg-wash border-line hover:bg-warning-wash hover:border-warning focus:ring-1 focus:ring-warning",
-    danger:
-      "text-background bg-error border-error hover:bg-error/80 hover:border-error/80 focus:ring-1 focus:ring-error",
-    "danger-ghost":
-      "text-error border-transparent hover:bg-error-wash focus:bg-error-wash",
-    ghost:
-      "text-current border-transparent hover:bg-wash hover:border-logo-primary focus:bg-line",
-  };
-
-  const sizeClasses = {
-    sm: "px-2 py-1 text-xs",
-    md: "px-4 py-[5px] text-sm",
-    lg: "px-4 py-2 text-base",
-  };
-
-  return (
-    <button
-      className={`${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-};
+}) => (
+  <button
+    className={`cursor-pointer rounded-control border text-[13px] leading-4 font-medium transition-colors duration-150 motion-reduce:transition-none disabled:cursor-default disabled:opacity-45 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+    {...props}
+  >
+    {children}
+  </button>
+);

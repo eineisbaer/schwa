@@ -1,0 +1,55 @@
+{
+  "rail": {
+    "name": "Schwa"
+  },
+  "railInput": {
+    "placeholder": "Paste a link or drop a file",
+    "chooseFile": "Choose file",
+    "reading": "Reading the link. Esc cancels.",
+    "fetchingTool": "Fetching yt-dlp, {{percent}}%. Esc cancels.",
+    "cancel": "Cancel",
+    "confirm": "Found {{count}} videos.",
+    "confirmTime": "{{count}} videos, {{time}} in total.",
+    "loadAll": "Load all",
+    "invalid": "This is not a link that can be read. Check the address.",
+    "empty": "There is nothing to transcribe at this link.",
+    "failed": "The link did not work: {{error}}",
+    "copyCommand": "Copy command"
+  },
+  "railList": {
+    "label": "Transcripts",
+    "empty": "No transcripts yet.",
+    "percent": "{{percent}}%",
+    "leftMinute": "under 1 minute left",
+    "leftOneMinute": "about 1 minute left",
+    "leftMinutes": "about {{minutes}} minutes left",
+    "leftHours": "about {{hours}} h {{minutes}} min left",
+    "queued": "Waiting",
+    "downloading": "{{percent}}% downloaded",
+    "readingLink": "Reading",
+    "readingFile": "Reading the file",
+    "cancel": "Cancel {{title}}",
+    "retry": "Try again",
+    "remove": "Remove",
+    "savedAs": "Saved as {{name}}",
+    "failed": "Failed. Open it and try again.",
+    "ffmpeg": "The app cannot read this kind of file yet. Try MP3 or M4A.",
+    "ytdlp": "Could not fetch yt-dlp. Check the internet connection and try again.",
+    "none": "Not transcribed",
+    "new": "New",
+    "kept": "Kept",
+    "modelReady": "ready",
+    "modelUnloaded": "unloaded",
+    "recording": "Recording",
+    "modelList": "Choose model",
+    "locked": "You can switch models once all transcriptions are done.",
+    "storage": "Recordings take up {{size}}.",
+    "refused": "The site refused the download. Try again later.",
+    "fetchingTool": "Fetching yt-dlp, {{percent}}%"
+  },
+  "drop": {
+    "one": "Let go to transcribe the file",
+    "many": "Let go to transcribe {{count}} files",
+    "after": "You'll find it in the list on the right."
+  }
+}

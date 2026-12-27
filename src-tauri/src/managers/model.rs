@@ -528,6 +528,9 @@ fn local_caps(probe: &CapabilityProbe) -> LocalCaps {
 /// progress, completion and cancellation, like a model's.
 pub const LANGUAGE_DETECTOR_ID: &str = "language-detector";
 
+/// The same for the model that tells speakers apart.
+pub const SPEAKER_MODEL_ID: &str = "speaker-model";
+
 /// Where one file's download progress is reported: under `model_id`, its bytes
 /// counted from `offset`, out of `total` (default: `offset` + the file's own
 /// size). Lets two files (the language detector, then a model) fill one bar.
@@ -1566,9 +1569,12 @@ impl ModelManager {
             // Skip predefined model files, and the language detector (a mirror
             // download lands here), which isn't a transcription model.
             if predefined_filenames.contains(&filename)
-                || crate::catalog::LANGUAGE_DETECTOR
-                    .as_ref()
-                    .is_some_and(|detector| detector.filename == filename)
+                || [
+                    &crate::catalog::LANGUAGE_DETECTOR,
+                    &crate::catalog::SPEAKER_MODEL,
+                ]
+                .iter()
+                .any(|side| side.as_ref().is_some_and(|side| side.filename == filename))
             {
                 continue;
             }
@@ -1937,22 +1943,44 @@ impl ModelManager {
     /// Download the language detector on its own, tracked and cancelled under
     /// [`LANGUAGE_DETECTOR_ID`] like a model.
     pub async fn download_language_detector(&self) -> Result<()> {
+        let detector = crate::catalog::LANGUAGE_DETECTOR
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("The catalog names no language detector"))?;
+        self.download_side_model(LANGUAGE_DETECTOR_ID, "the language detector", detector)
+            .await
+    }
+
+    pub async fn download_speaker_model(&self) -> Result<()> {
+        let model = Self::speaker_model()?;
+        self.download_side_model(SPEAKER_MODEL_ID, "the speaker model", model)
+            .await
+    }
+
+    pub fn speaker_model() -> Result<&'static crate::catalog::LanguageDetectorFile> {
+        crate::catalog::SPEAKER_MODEL
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("The catalog names no speaker model"))
+    }
+
+    /// A model that only helps transcription, downloaded on its own and
+    /// tracked and cancelled under `id`.
+    async fn download_side_model(
+        &self,
+        id: &str,
+        label: &str,
+        file: &crate::catalog::LanguageDetectorFile,
+    ) -> Result<()> {
         let cancel_token = CancellationToken::new();
         self.cancel_flags
             .lock()
             .unwrap()
-            .insert(LANGUAGE_DETECTOR_ID.to_string(), cancel_token.clone());
+            .insert(id.to_string(), cancel_token.clone());
         let fetched = self
-            .fetch_language_detector(ProgressTarget::own(LANGUAGE_DETECTOR_ID), &cancel_token)
+            .fetch_side_model(label, file, ProgressTarget::own(id), &cancel_token)
             .await;
-        self.cancel_flags
-            .lock()
-            .unwrap()
-            .remove(LANGUAGE_DETECTOR_ID);
+        self.cancel_flags.lock().unwrap().remove(id);
         if fetched? {
-            let _ = self
-                .app_handle
-                .emit("model-download-complete", LANGUAGE_DETECTOR_ID);
+            let _ = self.app_handle.emit("model-download-complete", id);
         }
         Ok(())
     }
@@ -1968,19 +1996,30 @@ impl ModelManager {
         let detector = crate::catalog::LANGUAGE_DETECTOR
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("The catalog names no language detector"))?;
+        self.fetch_side_model("the language detector", detector, progress, cancel_token)
+            .await
+    }
+
+    async fn fetch_side_model(
+        &self,
+        label: &str,
+        file: &crate::catalog::LanguageDetectorFile,
+        progress: ProgressTarget,
+        cancel_token: &CancellationToken,
+    ) -> Result<bool> {
         let _single = tokio::select! {
             guard = self.detector_download.lock() => guard,
             _ = cancel_token.cancelled() => return Ok(false),
         };
-        if self.language_detector_path().is_some() {
+        if self.side_model_path(file).is_some() {
             return Ok(true);
         }
         let transfer = FileTransfer {
-            label: "the language detector",
-            repo_id: &detector.repo_id,
-            revision: &detector.revision,
-            filename: &detector.filename,
-            mirrors: crate::catalog::language_detector_mirrors(),
+            label,
+            repo_id: &file.repo_id,
+            revision: &file.revision,
+            filename: &file.filename,
+            mirrors: file.mirrors(),
             progress,
         };
         self.fetch_hf_file(&transfer, cancel_token).await
@@ -2570,11 +2609,27 @@ impl ModelManager {
     /// The spoken-language detector's file, when it is fully on disk: in the
     /// HF cache, or in the models dir (mirror fallback / manual drop-in).
     pub fn language_detector_path(&self) -> Option<PathBuf> {
-        let detector = crate::catalog::LANGUAGE_DETECTOR.as_ref()?;
-        hf_cached_path(&detector.repo_id, &detector.revision, &detector.filename).or_else(|| {
-            let local = self.models_dir.join(&detector.filename);
+        self.side_model_path(crate::catalog::LANGUAGE_DETECTOR.as_ref()?)
+    }
+
+    pub fn speaker_model_path(&self) -> Option<PathBuf> {
+        self.side_model_path(crate::catalog::SPEAKER_MODEL.as_ref()?)
+    }
+
+    fn side_model_path(&self, file: &crate::catalog::LanguageDetectorFile) -> Option<PathBuf> {
+        hf_cached_path(&file.repo_id, &file.revision, &file.filename).or_else(|| {
+            let local = self.models_dir.join(&file.filename);
             local.is_file().then_some(local)
         })
+    }
+
+    pub fn delete_speaker_model(&self) -> Result<()> {
+        let file = Self::speaker_model()?;
+        Self::delete_hf_cache_file(&file.repo_id, &file.revision, &file.filename)?;
+        match fs::remove_file(self.models_dir.join(&file.filename)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
+        }
     }
 
     pub fn cancel_download(&self, model_id: &str) -> Result<()> {

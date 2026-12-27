@@ -1,7 +1,12 @@
 pub mod audio;
+pub mod ffmpeg;
 pub mod gguf_meta;
 pub mod history;
+pub mod link_import;
+pub mod link_queue;
 pub mod model;
 pub mod model_capabilities;
+pub mod original_sound;
 pub mod transcription;
 pub mod transcription_jobs;
+pub mod yt_dlp;

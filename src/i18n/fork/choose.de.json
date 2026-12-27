@@ -1,0 +1,28 @@
+{
+  "choose": {
+    "model": "Modell",
+    "unknown": "unbekannt",
+    "menu": "Mit einem anderen Modell neu schreiben",
+    "note": "Die Auswahl schreibt den Text neu. Den alten kannst du zurückholen.",
+    "busy": "Geht erst, wenn der Text fertig geschrieben ist.",
+    "gone": "Die Aufnahme ist nicht mehr da, darum lässt sich nichts neu schreiben.",
+    "recommended": "Empfohlen",
+    "more": "Weitere Modelle",
+    "less": "Weniger Modelle",
+    "about": {
+      "nano": "Sehr genau, schreibt „ähm“ mit",
+      "cohere": "Am genauesten, schreibt „ähm“ mit",
+      "parakeet": "Weniger genau, lässt „ähm“ weg",
+      "nemotron": "Für Live-Text: viele Fehler, ohne „ähm“"
+    },
+    "languages": "{{count}} Sprachen",
+    "onlyLanguage": "Nur {{language}}",
+    "moment": "wenige Sekunden",
+    "seconds": "etwa {{count}} s",
+    "minutes": "etwa {{count}} Min.",
+    "hours": "etwa {{hours}} Std. {{minutes}} Min.",
+    "fullHours": "etwa {{hours}} Std.",
+    "load": "lädt erst {{size}}",
+    "loading": "lädt, {{percent}} %"
+  }
+}

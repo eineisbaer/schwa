@@ -23,10 +23,10 @@ export const isDense = (langs: string[]) =>
 /** The grade, speed and size columns: the same grid in heads and rows. */
 export const columnsClass = (langs: string[]) =>
   gradeMode(langs) === "overall"
-    ? "grid-cols-[44px_40px_52px] gap-x-[6px]"
+    ? "grid-cols-[48px_50px_54px] gap-x-[6px]"
     : isDense(langs)
-      ? "grid-cols-[repeat(var(--n),26px)_36px_50px] gap-x-[3px]"
-      : "grid-cols-[repeat(var(--n),32px)_40px_52px] gap-x-[6px]";
+      ? "grid-cols-[repeat(var(--n),26px)_44px_52px] gap-x-[3px]"
+      : "grid-cols-[repeat(var(--n),32px)_46px_54px] gap-x-[6px]";
 
 export const columnsStyle = (langs: string[]) =>
   ({ "--n": langs.length }) as React.CSSProperties;
@@ -35,8 +35,7 @@ export const columnsStyle = (langs: string[]) =>
 export const rowGrid = (actions: boolean) =>
   `grid ${actions ? "grid-cols-[18px_minmax(0,1fr)_auto_24px]" : "grid-cols-[18px_minmax(0,1fr)_auto]"} items-center gap-x-[10px]`;
 
-export const CODE_CLASS =
-  "text-tag font-semibold leading-[14px] tracking-[0.02em] text-ink-3 uppercase";
+export const CODE_CLASS = "text-[12px] font-semibold leading-4 text-quiet";
 
 /** A part's view-transition name (onboarding's moves), or nothing. */
 export type VtName = (part?: string) => Record<string, string> | undefined;
@@ -234,7 +233,7 @@ export const Values: React.FC<{
       </SpeedTip>
       <span
         {...vt?.("s")}
-        className="whitespace-nowrap text-label tabular-nums text-ink-3"
+        className="whitespace-nowrap text-[12px] tabular-nums text-quiet"
       >
         {sizeMb > 0 ? formatModelSize(sizeMb) : "—"}
       </span>

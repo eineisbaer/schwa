@@ -1,4 +1,4 @@
-use crate::utils;
+use crate::transcript_export::ExportFormat;
 use log::{debug, warn};
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -292,6 +292,19 @@ pub enum SoundTheme {
     Custom,
 }
 
+/// How a transcript is shown, copied and exported. Stored is always all of it.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum TranscriptStyle {
+    /// With hesitations, repeated words and every pause.
+    #[default]
+    Verbatim,
+    Smooth,
+    /// As a university course wants it: see section 7a of the reading window
+    /// spec.
+    Uni,
+}
+
 impl SoundTheme {
     fn as_str(&self) -> &'static str {
         match self {
@@ -425,8 +438,6 @@ pub struct AppSettings {
     pub start_hidden: bool,
     #[serde(default = "default_autostart_enabled")]
     pub autostart_enabled: bool,
-    #[serde(default = "default_update_checks_enabled")]
-    pub update_checks_enabled: bool,
     #[serde(default = "default_show_whats_new_on_update")]
     pub show_whats_new_on_update: bool,
     /// The app version whose What's New the user has already seen. Fresh installs
@@ -505,6 +516,19 @@ pub struct AppSettings {
     pub app_language: String,
     #[serde(default = "default_theme")]
     pub theme: Theme,
+    /// Saves every finished file or link transcript to `auto_save_dir`.
+    #[serde(default = "default_auto_save_enabled")]
+    pub auto_save_enabled: bool,
+    /// `None` is `Transcripts` on the desktop.
+    #[serde(default)]
+    pub auto_save_dir: Option<String>,
+    #[serde(default = "default_auto_save_formats")]
+    pub auto_save_formats: Vec<ExportFormat>,
+    /// Tells the voices of file and link transcripts apart.
+    #[serde(default)]
+    pub separate_speakers: bool,
+    #[serde(default)]
+    pub transcript_style: TranscriptStyle,
     #[serde(default)]
     pub experimental_enabled: bool,
     #[serde(default)]
@@ -584,6 +608,14 @@ fn default_settings_schema_version() -> u32 {
     CURRENT_SETTINGS_SCHEMA_VERSION
 }
 
+fn default_auto_save_enabled() -> bool {
+    true
+}
+
+fn default_auto_save_formats() -> Vec<ExportFormat> {
+    vec![ExportFormat::Txt]
+}
+
 fn default_hold_threshold_ms() -> u64 {
     300
 }
@@ -602,10 +634,6 @@ fn default_start_hidden() -> bool {
 
 fn default_autostart_enabled() -> bool {
     false
-}
-
-fn default_update_checks_enabled() -> bool {
-    true
 }
 
 fn default_show_whats_new_on_update() -> bool {
@@ -1018,7 +1046,6 @@ pub fn get_default_settings() -> AppSettings {
         sound_theme: default_sound_theme(),
         start_hidden: default_start_hidden(),
         autostart_enabled: default_autostart_enabled(),
-        update_checks_enabled: default_update_checks_enabled(),
         show_whats_new_on_update: default_show_whats_new_on_update(),
         whats_new_last_seen_version: default_whats_new_last_seen_version(),
         selected_model: "".to_string(),
@@ -1054,6 +1081,11 @@ pub fn get_default_settings() -> AppSettings {
         append_trailing_space: false,
         app_language: default_app_language(),
         theme: default_theme(),
+        auto_save_enabled: default_auto_save_enabled(),
+        auto_save_dir: None,
+        auto_save_formats: default_auto_save_formats(),
+        separate_speakers: false,
+        transcript_style: TranscriptStyle::default(),
         experimental_enabled: false,
         lazy_stream_close: false,
         airpods_mode: false,
@@ -1407,83 +1439,6 @@ fn os_languages() -> &'static [String] {
     }
 }
 
-/// How this build was packaged, as far as the updater is concerned. Mirrors
-/// the Linux cases of `tauri::utils::platform::BundleType`; `Other` covers
-/// every other stamped type and `None` (at the call site) a binary the bundler
-/// did not stamp, such as a source, AUR or other distro build.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-enum BundleKind {
-    AppImage,
-    Deb,
-    Rpm,
-    Other,
-}
-
-/// Whether the updater plugin can install an update on Linux. It runs
-/// `dpkg -i` for a deb build, `rpm -U` for an rpm build, and otherwise swaps
-/// the running AppImage. A build with no bundle type, or one whose tool is
-/// missing (the deb repacked for Arch), would only fail after a password
-/// prompt. Pure so it can be tested on any OS.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-fn linux_self_update_possible(kind: Option<BundleKind>, has_tool: impl Fn(&str) -> bool) -> bool {
-    match kind {
-        Some(BundleKind::AppImage) => true,
-        Some(BundleKind::Deb) => has_tool("dpkg"),
-        Some(BundleKind::Rpm) => has_tool("rpm"),
-        Some(BundleKind::Other) | None => false,
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn self_update_possible() -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    use tauri::utils::config::BundleType;
-    use tauri::utils::platform::bundle_type;
-
-    let kind = bundle_type().map(|b| match b {
-        BundleType::AppImage => BundleKind::AppImage,
-        BundleType::Deb => BundleKind::Deb,
-        BundleType::Rpm => BundleKind::Rpm,
-        _ => BundleKind::Other,
-    });
-    let has_tool = |name: &str| {
-        let path = std::env::var_os("PATH").unwrap_or_default();
-        std::env::split_paths(&path)
-            .chain(["/usr/bin", "/bin", "/usr/sbin", "/sbin"].map(std::path::PathBuf::from))
-            .any(|dir| {
-                std::fs::metadata(dir.join(name))
-                    .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                    .unwrap_or(false)
-            })
-    };
-    linux_self_update_possible(kind, has_tool)
-}
-
-#[cfg(not(target_os = "linux"))]
-fn self_update_possible() -> bool {
-    true
-}
-
-/// Update checks are forced off (without touching the persisted setting) when
-/// `HANDY_DISABLE_UPDATER` is set — e.g. by the Nix package, since self-update
-/// can't work against an immutable /nix/store install — or when this build
-/// cannot install its own update (see `linux_self_update_possible`).
-pub fn update_checks_forced_disabled() -> bool {
-    use std::sync::OnceLock;
-    static IS_UPDATER_DISABLED: OnceLock<bool> = OnceLock::new();
-    *IS_UPDATER_DISABLED
-        .get_or_init(|| utils::env_flag_enabled("HANDY_DISABLE_UPDATER") || !self_update_possible())
-}
-
-/// Effective updater state: the user's stored preference, overridden to `false`
-/// while `HANDY_DISABLE_UPDATER` is set. Callers deciding whether to actually
-/// check for updates must use this rather than reading `update_checks_enabled`
-/// directly, so the forced-off state never leaks into the persisted setting.
-pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
-    settings.update_checks_enabled && !update_checks_forced_disabled()
-}
-
 pub fn write_settings(app: &AppHandle, settings: AppSettings) {
     let store = app
         .store(crate::portable::store_path(SETTINGS_STORE_PATH))
@@ -1559,6 +1514,18 @@ mod tests {
         assert!(settings.bindings.is_empty());
     }
 
+    #[test]
+    fn a_store_from_before_auto_save_turns_it_on_for_txt() {
+        let mut stored = default_settings_json();
+        for key in ["auto_save_enabled", "auto_save_dir", "auto_save_formats"] {
+            stored.as_object_mut().unwrap().remove(key);
+        }
+        let settings: AppSettings = serde_json::from_value(stored).unwrap();
+        assert!(settings.auto_save_enabled);
+        assert_eq!(settings.auto_save_dir, None);
+        assert_eq!(settings.auto_save_formats, [ExportFormat::Txt]);
+    }
+
     /// Frozen snapshot of a real v0.9.0-era settings store, as written to
     /// disk. This pins backwards compatibility: it must always parse strictly
     /// (no salvage). Schema migrations may then rewrite fields whose native
@@ -1618,7 +1585,7 @@ mod tests {
             "overlay_position": "bottom",
             "debug_mode": false,
             "log_level": 2,
-            "custom_words": ["Handy", "cjpais"],
+            "custom_words": ["Handy", "Schwa"],
             "model_unload_timeout": "min5",
             "word_correction_threshold": 0.18,
             "history_limit": 5,
@@ -2140,35 +2107,5 @@ mod tests {
         let out = format!("{:?}", map);
         assert!(!out.contains("secret"));
         assert!(out.contains("[REDACTED]"));
-    }
-
-    #[test]
-    fn linux_self_update_possible_depends_on_bundle_and_tool() {
-        let all = |_: &str| true;
-        let none = |_: &str| false;
-        let only = |want: &'static str| move |name: &str| name == want;
-
-        assert!(linux_self_update_possible(Some(BundleKind::AppImage), none));
-        assert!(linux_self_update_possible(Some(BundleKind::Deb), all));
-        assert!(linux_self_update_possible(
-            Some(BundleKind::Deb),
-            only("dpkg")
-        ));
-        assert!(!linux_self_update_possible(Some(BundleKind::Deb), none));
-        assert!(!linux_self_update_possible(
-            Some(BundleKind::Deb),
-            only("rpm")
-        ));
-        assert!(linux_self_update_possible(
-            Some(BundleKind::Rpm),
-            only("rpm")
-        ));
-        assert!(!linux_self_update_possible(Some(BundleKind::Rpm), none));
-        assert!(!linux_self_update_possible(
-            Some(BundleKind::Rpm),
-            only("dpkg")
-        ));
-        assert!(!linux_self_update_possible(Some(BundleKind::Other), all));
-        assert!(!linux_self_update_possible(None, all));
     }
 }

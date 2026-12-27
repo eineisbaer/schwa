@@ -24,13 +24,13 @@ export const LanguageDetectorDownload: React.FC<
     <span
       role="status"
       aria-label={t("modelSelector.downloading", { percentage: percent })}
-      className="flex items-center gap-1.5 text-xs tabular-nums whitespace-nowrap text-ink-3"
+      className="flex items-center gap-1.5 text-[12px] tabular-nums whitespace-nowrap text-quiet"
     >
       <ProgressRing size={14} value={percent / 100} />
       {percent}%
     </span>
   ) : (
-    <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-ink-3">
+    <span className="flex items-center gap-1.5 text-[12px] whitespace-nowrap text-quiet">
       {LANGUAGE_DETECTOR_SIZE}
       <DownloadMark accent />
     </span>
@@ -46,7 +46,7 @@ export const LanguageDetectorDownload: React.FC<
           onClick={onCancel}
           title={stop}
           aria-label={stop}
-          className="grid size-[20px] cursor-pointer place-items-center rounded-[6px] text-ink-3 hover:bg-line hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          className="grid size-[20px] cursor-pointer place-items-center rounded-chip text-quiet hover:bg-fill-strong hover:text-print"
         >
           <X className="size-[13px]" aria-hidden="true" />
         </button>

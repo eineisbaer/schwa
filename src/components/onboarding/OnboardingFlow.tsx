@@ -1,52 +1,56 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ChineseScript } from "@/bindings";
+import { useOsType } from "@/hooks/useOsType";
 import { useSettings } from "@/hooks/useSettings";
+import {
+  isChinese,
+  type ChineseScriptChoice,
+} from "@/lib/utils/languageSuggestions";
+import { formatModelSize } from "@/lib/utils/format";
+import { useModelStore } from "@/stores/modelStore";
+import { Button } from "@/ui/Button";
+import { autoPick } from "./autoPick";
+import { downloadPick } from "./downloadPick";
+import { DownloadLine } from "./DownloadStatus";
 import {
   STEP_ORDER,
   clearOnboardingProgress,
+  normalizeStep,
   useOnboardingStore,
   type OnboardingStep,
 } from "./onboardingStore";
-import { usePermissions } from "./usePermissions";
-import type { ChineseScriptChoice } from "@/lib/utils/languageSuggestions";
-import { isChinese } from "@/lib/utils/languageSuggestions";
-import { Welcome } from "./screens/Welcome";
-import { Permissions } from "./screens/Permissions";
-import { Model } from "./screens/Model";
-import { Demo } from "./screens/Demo";
+import { Panel } from "./Panel";
+import { Languages } from "./screens/Languages";
+import { Permissions, PermissionsAction } from "./screens/Permissions";
 import { TryIt } from "./screens/TryIt";
-import { useOsType } from "@/hooks/useOsType";
-import { DownloadStatus } from "./DownloadStatus";
+import { selectWhenDownloaded } from "./selectWhenDownloaded";
 import { useOnboardingModels } from "./useOnboardingModels";
-import { useModelStore } from "@/stores/modelStore";
-import { moveScreens } from "./screenTransitions";
-import { downloadPick } from "./downloadPick";
-import "./screenTransitions.css";
+import { usePermissions } from "./usePermissions";
 
 interface OnboardingFlowProps {
   /** Debug preview: inert (no prompts, downloads or setting writes). */
   preview?: boolean;
   /** The screen a preview opens on. */
   previewStep?: OnboardingStep;
-  /** Called after the last screen, to show Settings. */
+  /** Called after the last screen, to show the window. */
   onComplete: () => void;
 }
 
-// The backend's chinese_script values for the script picked on Welcome.
+// The backend's chinese_script values for the script picked in step one.
 const SCRIPT_SETTING: Record<ChineseScriptChoice, ChineseScript> = {
   "zh-Hans": "simplified",
   "zh-Hant": "traditional_tw",
   "zh-HK": "traditional_hk",
 };
 
-/** First-run onboarding. Progress persists, so a relaunch or quit resumes. */
-export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
+/** The three steps of the first start. A relaunch or quit resumes. */
+export const OnboardingFlow = ({
   preview = false,
   previewStep,
   onComplete,
-}) => {
-  const { i18n } = useTranslation();
+}: OnboardingFlowProps) => {
+  const { t } = useTranslation();
   const store = useOnboardingStore();
   const { settings, updateSetting } = useSettings();
   const permissions = usePermissions(preview);
@@ -55,15 +59,23 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const currentModel = useModelStore((s) => s.currentModel);
   const selectModel = useModelStore((s) => s.selectModel);
 
-  // Once models load: start from an on-disk model if there is one, or flag a
-  // download interrupted by a quit. Reads the store since reset() runs first.
+  // Once models load: start from an on-disk model if there is one, or resume a
+  // download cut off by a quit or relaunch. Reads the store since reset() runs
+  // first.
   useEffect(() => {
     if (preview || !models.offered.length) return;
     const { downloadId } = useOnboardingStore.getState();
     if (downloadId) {
       const model = models.offered.find((m) => m.id === downloadId);
-      if (model && models.downloadState(model).state === "none")
-        store.set({ downloadFailed: true });
+      const info = model && models.infoFor(model);
+      // Asks the store too: StrictMode runs this twice on one render's state.
+      if (
+        model &&
+        info &&
+        models.downloadState(model).state === "none" &&
+        !useModelStore.getState().isModelDownloading(info.id)
+      )
+        models.startDownload(model);
       return;
     }
     const onDisk = models.offered.filter(
@@ -79,7 +91,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     // Decided once the model list is in.
   }, [models.offered.length]);
 
-  // Select the picked model as soon as it's on disk, so Try it can use it.
+  // Select the picked model as soon as it's on disk, so step three can use it.
   const downloaded = models.offered.find((m) => m.id === store.downloadId);
   const downloadedInfo = downloaded && models.infoFor(downloaded);
   useEffect(() => {
@@ -93,7 +105,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     selectModel,
   ]);
 
-  // Demo and Try it teach hold and tap, which only hold_or_toggle supports;
+  // Step three teaches hold and tap, which only hold_or_toggle supports;
   // settings migrated from push_to_talk may still be Toggle or PushToTalk.
   const activationSet = useRef(false);
   const activation = settings?.shortcut_activation;
@@ -107,74 +119,58 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // Before first paint so a preview never shows the saved step.
   useLayoutEffect(() => {
     store.reset(preview);
-    if (preview && previewStep) store.set({ step: previewStep });
+    if (preview && previewStep) store.set({ step: normalizeStep(previewStep) });
     return () => {
       if (preview) store.reset(false);
     };
     // Once per mount.
   }, []);
 
-  // Restore the UI language a preview may have changed on Welcome.
+  const step = STEP_ORDER.includes(store.step) ? store.step : STEP_ORDER[0];
+
+  /** The model for the picked languages, given the one picked so far. */
+  const modelFor = (downloadId: string | null) =>
+    autoPick(
+      models.offered.find((m) => m.id === downloadId),
+      models.picks,
+      store.languages,
+      models.offered.filter((m) => models.infoFor(m)?.is_downloaded),
+    );
+  const startModel = (id: string) => {
+    const { downloadId } = useOnboardingStore.getState();
+    if (!preview) downloadPick(models, id, downloadId);
+    store.set({ downloadId: id });
+  };
+
+  // Past step one a model is on its way, also after a relaunch. Reads the store
+  // since the on-disk effect above may have just picked one.
+  const pastLanguages = step !== "welcome";
   useEffect(() => {
-    if (!preview) return;
-    const before = i18n.language;
-    return () => {
-      if (i18n.language !== before) i18n.changeLanguage(before);
-    };
-  }, [preview]);
+    if (preview || !pastLanguages) return;
+    const { downloadId } = useOnboardingStore.getState();
+    const model = modelFor(downloadId);
+    if (model && model.id !== downloadId) startModel(model.id);
+  }, [preview, pastLanguages, models.offered.length]);
+  const download = preview
+    ? ({ state: "ready" } as const)
+    : models.downloadState(downloaded);
 
   if (!permissions.checked) return null;
 
-  const steps = STEP_ORDER.filter(
-    (s) => s !== "permissions" || permissions.needed || store.welcomeBack,
+  const index = STEP_ORDER.indexOf(step);
+  const go = (to: OnboardingStep) => store.set({ step: to });
+  const next = () => go(STEP_ORDER[index + 1]);
+  const panel = {
+    step: index + 1,
+    count: STEP_ORDER.length,
+    onBack: index > 0 ? () => go(STEP_ORDER[index - 1]) : undefined,
+  };
+  const downloadLine = (
+    <DownloadLine
+      download={download}
+      onRetry={() => downloaded && startModel(downloaded.id)}
+    />
   );
-  const step = steps.includes(store.step) ? store.step : steps[0];
-  const progress = { index: steps.indexOf(step), count: steps.length };
-  // Reaching returnTo ends the detour.
-  const go = (to: OnboardingStep) =>
-    store.set(
-      to === store.returnTo ? { step: to, returnTo: null } : { step: to },
-    );
-  /** Next screen, or back to All set after a detour from its panel. */
-  const onward = () => (store.returnTo ? go(store.returnTo) : next());
-  const next = () => {
-    const i = steps.indexOf(step);
-    if (i < steps.length - 1) go(steps[i + 1]);
-    else finish();
-  };
-
-  const back = () => {
-    const i = steps.indexOf(step);
-    if (i > 0) go(steps[i - 1]);
-  };
-
-  const finish = async () => {
-    // Saved only now: each login item change posts a macOS notification.
-    if (!preview) {
-      await updateSetting("autostart_enabled", store.atLogin);
-      await commands.completeOnboarding();
-    }
-    onComplete();
-    // After Settings replaces the flow, so Welcome doesn't flash.
-    if (!preview) clearOnboardingProgress();
-  };
-
-  const chooseModel = (id: string) => {
-    startModel(id);
-    onward();
-  };
-
-  const startModel = (id: string) => {
-    if (!preview) downloadPick(models, id, store.downloadId);
-    store.set({
-      modelId: id,
-      downloadId: id,
-    });
-  };
-  const downloadNow = preview
-    ? ({ state: "ready" } as const)
-    : models.downloadState(downloaded);
-  const modelReady = downloadNow.state === "ready";
 
   const saveLanguages = () => {
     if (preview) return;
@@ -185,70 +181,132 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       updateSetting("chinese_script", SCRIPT_SETTING[script]);
   };
 
-  switch (step) {
-    case "welcome":
-      return (
-        <Welcome
-          progress={progress}
-          onContinue={() => {
-            saveLanguages();
-            onward();
-          }}
+  const finish = async () => {
+    // Saved only now: each login item change posts a macOS notification.
+    if (!preview) {
+      await updateSetting("autostart_enabled", store.atLogin);
+      await commands.completeOnboarding();
+      if (downloadedInfo)
+        selectWhenDownloaded(useModelStore, downloadedInfo.id);
+    }
+    onComplete();
+    // After the window replaces the flow, so step one doesn't flash.
+    if (!preview) clearOnboardingProgress();
+  };
+
+  if (step === "welcome") {
+    // Said before "Weiter" starts a download.
+    const model = modelFor(store.downloadId);
+    const info = model && models.infoFor(model);
+    const size =
+      info && model?.id !== store.downloadId && !info.is_downloaded
+        ? formatModelSize(info.size_mb)
+        : undefined;
+    return (
+      <Panel
+        key={step}
+        {...panel}
+        title={t("start.languages.title")}
+        sub={t("start.languages.sub")}
+        status={
+          size ? (
+            <span>{t("start.download.later", { size })}</span>
+          ) : (
+            downloadLine
+          )
+        }
+        actions={
+          <Button
+            autoFocus
+            look="main"
+            disabled={!store.languages.length}
+            onClick={() => {
+              saveLanguages();
+              next();
+            }}
+          >
+            {t("start.next")}
+          </Button>
+        }
+      >
+        <Languages
+          languages={store.languages}
+          script={store.script}
+          onLanguages={(languages) => store.set({ languages })}
+          onScript={(script) => store.set({ script })}
         />
-      );
-    case "permissions":
-      return (
-        <Permissions
-          permissions={permissions}
-          progress={progress}
-          onBack={back}
-          onContinue={next}
-        />
-      );
-    case "model":
-      return (
-        <Model
-          progress={progress}
-          models={models}
-          onBack={store.returnTo ? () => go(store.returnTo!) : back}
-          onChoose={chooseModel}
-        />
-      );
-    case "demo":
-      return (
-        <Demo
-          progress={progress}
-          os={osType}
-          ready={modelReady}
-          downloadFailed={downloadNow.state === "failed"}
-          download={<DownloadStatus models={models} model={downloaded} />}
-          onRetry={() => downloaded && startModel(downloaded.id)}
-          onBack={back}
-          onContinue={() => moveScreens("in", next)}
-        />
-      );
-    // Same element for both steps, so Try it stays mounted into All set.
-    case "try":
-    case "done":
-      return (
-        <TryIt
-          key="try"
-          progress={progress}
-          os={osType}
-          finished={step === "done"}
-          // Falls back to the selected model in a preview.
-          model={
-            downloaded ?? models.catalogFor(settings?.selected_model ?? "")
-          }
-          ready={modelReady}
-          download={<DownloadStatus models={models} model={downloaded} />}
-          onChangeModel={() => go("model")}
-          onEdit={(to) => store.set({ step: to, returnTo: "done" })}
-          onBack={() => moveScreens("out", back)}
-          onArrive={() => go("done")}
-          onUnfinish={() => go("try")}
-          onDone={finish}
-        />
-      );
+      </Panel>
+    );
   }
+
+  if (step === "permissions") {
+    return (
+      <Panel
+        key={step}
+        {...panel}
+        title={t(
+          permissions.platform === "macos"
+            ? "start.permissions.title"
+            : "start.permissions.titleOther",
+        )}
+        sub={t("start.permissions.sub")}
+        status={downloadLine}
+        actions={
+          <PermissionsAction permissions={permissions} onContinue={next} />
+        }
+      >
+        <Permissions permissions={permissions} />
+      </Panel>
+    );
+  }
+
+  const blocked = !preview && !permissions.allGranted;
+  const faster = models.picks.find((p) => p.role === "faster")?.model;
+  return (
+    <Panel
+      key={step}
+      {...panel}
+      title={t("start.try.title")}
+      status={downloadLine}
+      actions={
+        <Button
+          look={store.dictated || blocked ? "main" : "plain"}
+          onClick={finish}
+        >
+          {t(store.dictated || blocked ? "start.finish" : "start.skip")}
+        </Button>
+      }
+    >
+      {blocked ? (
+        <div className="flex-1">
+          <p className="m-0 mb-3 text-[15px] leading-[25px] text-pretty">
+            {t("start.try.blocked")}
+          </p>
+          <Button autoFocus onClick={() => go("permissions")}>
+            {t("start.try.allowNow")}
+          </Button>
+        </div>
+      ) : (
+        <TryIt
+          os={osType}
+          preview={preview}
+          ready={download.state === "ready"}
+          dictated={store.dictated}
+          onFaster={
+            faster && faster.id !== downloaded?.id
+              ? () => startModel(faster.id)
+              : undefined
+          }
+        />
+      )}
+      <label className="mt-3 flex items-center gap-2 border-t border-line pt-3">
+        <input
+          type="checkbox"
+          checked={store.atLogin}
+          onChange={(e) => store.set({ atLogin: e.target.checked })}
+        />
+        {t("start.try.atLogin")}
+      </label>
+    </Panel>
+  );
 };

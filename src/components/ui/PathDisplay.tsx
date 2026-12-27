@@ -4,7 +4,8 @@ import { Button } from "./Button";
 
 interface PathDisplayProps {
   path: string;
-  onOpen: () => void;
+  /** Leave out where the folder can only be chosen, not opened. */
+  onOpen?: () => void;
   disabled?: boolean;
 }
 
@@ -17,18 +18,15 @@ export const PathDisplay: React.FC<PathDisplayProps> = ({
 
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 min-w-0 px-2 py-2 bg-wash border border-line-strong rounded-lg text-xs font-mono break-all select-text cursor-text">
-        {path}
+      <div className="min-w-0 flex-1 cursor-text select-text break-all rounded-control bg-fill px-2.5 py-2 text-[12px] leading-4 text-quiet">
+        {/* A path reads left to right in any language. */}
+        <bdi dir="ltr">{path}</bdi>
       </div>
-      <Button
-        onClick={onOpen}
-        variant="secondary"
-        size="sm"
-        disabled={disabled}
-        className="px-3 py-2"
-      >
-        {t("common.open")}
-      </Button>
+      {onOpen && (
+        <Button onClick={onOpen} variant="secondary" disabled={disabled}>
+          {t("common.open")}
+        </Button>
+      )}
     </div>
   );
 };

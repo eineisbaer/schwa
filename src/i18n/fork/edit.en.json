@@ -1,0 +1,24 @@
+{
+  "edit": {
+    "saveFailed": "The change could not be saved. You are seeing the stored text again.",
+    "sentence": "Correct sentence",
+    "paragraph": "Correct paragraph",
+    "word": "Correct word",
+    "done": "Done",
+    "cancel": "Cancel",
+    "insert": "Insert:",
+    "noteLaughs": "laughs",
+    "noteSighs": "sighs",
+    "noteUnclear": "inaudible",
+    "noTimes": "This text has no timestamps, so it does not follow the voice. Written again with another model, it can.",
+    "howTo": "Double-click a paragraph to correct it.",
+    "noteDrawn": "drawn out",
+    "noteDrawnHelp": "Writes (drawn out) behind a word that is said long and slow",
+    "stress": "Stress",
+    "stressHelp": "Underlines the selected syllable. Here in the field it stands between two underscores. Press again to take it back.",
+    "name": "Name",
+    "nameHelp": "Marks the selected words as a real name: @@ Name ##. Press again to take it back.",
+    "lockedWriting": "You can correct it afterwards.",
+    "lockedSeparating": "You can correct the text once the speakers are separated."
+  }
+}

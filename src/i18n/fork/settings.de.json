@@ -1,0 +1,111 @@
+{
+  "settings": {
+    "place": {
+      "general": "Allgemein",
+      "done": "Fertig",
+      "theme": "Aussehen",
+      "themes": {
+        "system": "Wie der Mac",
+        "light": "Hell",
+        "dark": "Dunkel"
+      },
+      "model": "Modell",
+      "dictationModel": "Modell fürs Diktieren",
+      "ownModel": "Aufnahmen fragen nach ihrem eigenen Modell.",
+      "getModel": "Modell laden",
+      "graded": "Die Noten gelten für deine Sprachen."
+    },
+    "advanced": {
+      "vadBackend": {
+        "description": "Wählt, womit Stille herausgefiltert wird. Earshot ist experimentell. Wechsle zurück zu Silero, wenn Sprache abgeschnitten wird oder Rauschen bleibt."
+      },
+      "fillerWordRemoval": {
+        "description": "Entfernt häufige Fülllaute aus Transkripten. Schalte das aus, um sie zu behalten."
+      }
+    }
+  },
+  "pages": {
+    "moreInfo": "Erklärung",
+    "choose": "Auswählen",
+    "notAvailable": "Nicht verfügbar",
+    "useValue": "„{{value}}“ verwenden",
+    "changeShortcut": "{{name}}: {{keys}}. Ändern",
+    "groups": {
+      "microphone": "Mikrofon",
+      "recordings": "Aufnahmen"
+    },
+    "modules": {
+      "checking": "Wird geprüft",
+      "checkFailed": "Die Prüfung hat nicht geklappt.",
+      "checkAgain": "Noch mal prüfen",
+      "on": "Eingeschaltet",
+      "off": "Ausgeschaltet",
+      "links": {
+        "name": "Links laden",
+        "about": "Holt den Ton von einem Link, damit du ihn transkribieren kannst.",
+        "ready": "Bereit, bleibt von selbst aktuell (yt-dlp {{version}})",
+        "later": "Beim ersten Link wird ein Hilfsprogramm geladen (56 MB)."
+      },
+      "formats": {
+        "name": "Weitere Formate",
+        "about": "Liest auch avi- und wma-Dateien.",
+        "ready": "Bereit",
+        "missing": "Dafür fehlt das Programm ffmpeg. Oder speichere die Datei als mp3 oder mp4.",
+        "get": "ffmpeg holen"
+      },
+      "ai": {
+        "name": "Nachbearbeitung mit KI",
+        "about": "Überarbeitet ein Diktat mit einem Sprachmodell deiner Wahl."
+      },
+      "detector": {
+        "name": "Spracherkennung vorab",
+        "about": "Erkennt die gesprochene Sprache für Modelle, die das nicht selbst können.",
+        "ready": "Geladen"
+      },
+      "notDownloaded": "Nicht geladen, {{size}}",
+      "downloading": "Wird geladen, {{percent}} %",
+      "download": "Herunterladen",
+      "cancel": "Abbrechen",
+      "speakers": {
+        "name": "Sprecher trennen",
+        "about": "Schreibt in Gesprächen dazu, wer spricht, für bis zu acht Stimmen. Namen gibst du im Text.",
+        "auto": "Trennt jede neue Datei und jeden neuen Link",
+        "off": "Geladen. Trennt nur, wenn du es bei einer Aufnahme wählst.",
+        "autoLabel": "Sprecher automatisch trennen",
+        "deleteModel": "Modell löschen, {{size}}",
+        "delete": "Löschen",
+        "confirmDelete": "Modell für die Sprechertrennung löschen? Fertige Transkripte behalten ihre Sprecher.",
+        "deleteFailed": "Das Modell ließ sich nicht löschen"
+      }
+    },
+    "autoSave": {
+      "title": "Transkripte speichern",
+      "note": "Diktate werden hier nicht gespeichert. Vorhandene Dateien werden nie überschrieben.",
+      "enabled": "Automatisch speichern",
+      "enabledNote": "Speichert jedes fertige Transkript einer Datei oder eines Links.",
+      "folder": "Ordner",
+      "defaultFolder": "Ordner „Transcripts“ auf dem Schreibtisch",
+      "choose": "Ordner wählen",
+      "reset": "Zurücksetzen",
+      "formats": "Formate"
+    },
+    "recordings": {
+      "folder": "Aufnahmeordner",
+      "folderNote": "Die gespeicherten Audiodateien.",
+      "open": "Ordner öffnen"
+    },
+    "about": {
+      "licences": "Lizenzen",
+      "licencesNote": "Schwa und Handy stehen unter der MIT-Lizenz, ebenso ggml. Die Schrift Hanken Grotesk steht unter der SIL Open Font License.",
+      "handy": "Grundlage",
+      "handyNote": "Baut auf Handy von CJ Pais auf.",
+      "handySource": "Handy auf GitHub ansehen",
+      "help": "Hilfe",
+      "helpNote": "Fragen und Fehler sammeln wir auf GitHub.",
+      "helpOpen": "Problem melden"
+    }
+  },
+  "modelTable": {
+    "speed": "Tempo"
+  }
+}

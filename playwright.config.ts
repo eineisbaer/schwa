@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// A port of its own for every run: several checkouts may be tested at once. The
+// workers read this file again and inherit what was picked.
+process.env.PREVIEW_PORT ||= String(20000 + Math.floor(Math.random() * 20000));
+const url = `http://localhost:${process.env.PREVIEW_PORT}`;
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
@@ -8,7 +13,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
   use: {
-    baseURL: "http://localhost:1420",
+    baseURL: url,
     trace: "on-first-retry",
   },
   projects: [
@@ -18,9 +23,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "bunx vite dev",
-    url: "http://localhost:1420",
-    reuseExistingServer: !process.env.CI,
+    command: `bunx vite dev --port ${process.env.PREVIEW_PORT}`,
+    url,
+    reuseExistingServer: false,
     timeout: 30000,
   },
 });

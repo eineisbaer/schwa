@@ -8,14 +8,9 @@ import React, {
 import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
 import type { RetiredModel } from "@/bindings";
-import { Button } from "../ui/Button";
-import { Radio } from "../ui/Radio";
-import { Spinner } from "../ui/Spinner";
-import { TextLink } from "../ui/TextLink";
-import { DoneMark } from "../shared/DoneMark";
-import { ProgressRing } from "../shared/ProgressRing";
-import { Tag } from "../shared/Tag";
-import { OnboardingShell, ScreenHeader, ScreenMain } from "./OnboardingShell";
+import { Button } from "@/ui/Button";
+import { Check } from "lucide-react";
+import { Panel } from "./Panel";
 import { useDownloadWords } from "./DownloadStatus";
 import { useModelStore } from "../../stores/modelStore";
 import { BYTES_PER_MB, formatModelSize } from "../../lib/utils/format";
@@ -263,11 +258,11 @@ const ModelMigration: React.FC<ModelMigrationProps> = ({
   const primary =
     phase === "choose" ? (
       noWayForward ? (
-        <Button variant="primary" size="lg" onClick={onChooseAnother}>
+        <Button look="main" onClick={onChooseAnother}>
           {t("onboarding.migration.chooseAnother")}
         </Button>
       ) : (
-        <Button variant="primary" size="lg" onClick={handleStart}>
+        <Button look="main" onClick={handleStart}>
           {toDownload.length > 0
             ? t("onboarding.migration.download", {
                 size: formatModelSize(downloadMb),
@@ -276,62 +271,53 @@ const ModelMigration: React.FC<ModelMigrationProps> = ({
         </Button>
       )
     ) : targetFailed && !downloading ? (
-      <Button variant="primary" size="lg" onClick={onChooseAnother}>
+      <Button look="main" onClick={onChooseAnother}>
         {t("onboarding.migration.chooseAnother")}
       </Button>
     ) : undefined;
 
   const hint = working ? (
-    <span className="inline-flex items-center gap-[8px]" aria-live="polite">
-      <Spinner />
+    <>
       {loadingTarget &&
         t("modelSelector.loading", { modelName: target.replacement.name })}
       {timeLeft && (
-        <span className="tabular-nums">
-          {t("onboarding.download.timeLeft", { time: timeLeft })}
-        </span>
+        <span>{t("onboarding.download.timeLeft", { time: timeLeft })}</span>
       )}
-      {rate > 0 && <span className="tabular-nums">{words.speed(rate)}</span>}
-    </span>
+      {rate > 0 && <span>{words.speed(rate)}</span>}
+    </>
   ) : undefined;
 
   return (
-    <OnboardingShell
-      left={
-        phase === "choose" && !noWayForward ? (
-          <TextLink onClick={onChooseAnother}>
-            {t("onboarding.migration.chooseAnother")}
-          </TextLink>
-        ) : undefined
+    <Panel
+      title={t("onboarding.migration.title")}
+      sub={t("onboarding.migration.description")}
+      status={hint}
+      actions={
+        <>
+          {phase === "choose" && !noWayForward && (
+            <Button onClick={onChooseAnother}>
+              {t("onboarding.migration.chooseAnother")}
+            </Button>
+          )}
+          {primary}
+        </>
       }
-      hint={hint}
-      primary={primary}
     >
-      <ScreenMain
-        layout="top"
-        header={
-          <ScreenHeader
-            title={t("onboarding.migration.title")}
-            sub={t("onboarding.migration.description")}
+      <ul className="m-0 list-none p-0">
+        {rows.map((pair) => (
+          <MigrationRow
+            key={pair.retired.id}
+            pair={pair}
+            phase={phase}
+            chosen={isChosen(pair)}
+            showCheck={showChecks}
+            state={rowState(pair)}
+            onToggle={toggle}
+            onRetry={handleRetry}
           />
-        }
-      >
-        <ul className="mb-0 flex min-h-0 w-full flex-col overflow-y-auto rounded-panel border-[1.5px] border-line-strong px-[22px] py-[4px] text-start">
-          {rows.map((pair) => (
-            <MigrationRow
-              key={pair.retired.id}
-              pair={pair}
-              phase={phase}
-              chosen={isChosen(pair)}
-              showCheck={showChecks}
-              state={rowState(pair)}
-              onToggle={toggle}
-              onRetry={handleRetry}
-            />
-          ))}
-        </ul>
-      </ScreenMain>
-    </OnboardingShell>
+        ))}
+      </ul>
+    </Panel>
   );
 };
 
@@ -357,9 +343,6 @@ const MigrationRow: React.FC<MigrationRowProps> = ({
 }) => {
   const { t } = useTranslation();
   const { retired, replacement } = pair;
-  // Checkbox semantics only while choosing; later the row may hold a button.
-  const toggleable = showCheck && phase === "choose";
-
   const status = () => {
     // Checked first: a replacement that downloaded but couldn't be selected
     // still needs its Retry button.
@@ -367,14 +350,7 @@ const MigrationRow: React.FC<MigrationRowProps> = ({
       return (
         <>
           <span className="text-error">{t("onboarding.migration.failed")}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRetry(pair);
-            }}
-          >
+          <Button onClick={() => onRetry(pair)}>
             {t("onboarding.migration.retry")}
           </Button>
         </>
@@ -383,59 +359,45 @@ const MigrationRow: React.FC<MigrationRowProps> = ({
     // Already-downloaded picks are as good as ready before anything starts.
     if (state === "ready" || (chosen && replacement.is_downloaded)) {
       return (
-        <span role="img" aria-label={t("modelSelector.modelReady")}>
-          <DoneMark />
-        </span>
+        <Check
+          size={16}
+          role="img"
+          aria-label={t("modelSelector.modelReady")}
+        />
       );
     }
-    if (typeof state === "number") {
-      return (
-        <>
-          <span className="tabular-nums">{Math.round(state)}%</span>
-          <ProgressRing value={state / 100} size={22} />
-        </>
-      );
-    }
-    return (
-      <span className="tabular-nums">
-        {formatModelSize(Number(replacement.size_mb))}
-      </span>
-    );
+    if (typeof state === "number") return <span>{Math.round(state)} %</span>;
+    return <span>{formatModelSize(Number(replacement.size_mb))}</span>;
   };
 
+  const names = (
+    <span className="min-w-0 flex-1">
+      <b className="block truncate font-semibold">{replacement.name}</b>
+      <span className="block truncate text-quiet">
+        {t("onboarding.migration.replaces", { name: retired.name })},{" "}
+        {t("onboarding.migration.oldFormat")}
+      </span>
+    </span>
+  );
+
   return (
-    <li
-      role={toggleable ? "checkbox" : undefined}
-      aria-checked={toggleable ? chosen : undefined}
-      tabIndex={toggleable ? 0 : undefined}
-      onClick={() => toggleable && onToggle(retired.id)}
-      onKeyDown={(e) => {
-        if (toggleable && (e.key === " " || e.key === "Enter")) {
-          e.preventDefault();
-          onToggle(retired.id);
-        }
-      }}
-      className={`flex items-center gap-[14px] py-[14px] [&+&]:border-t [&+&]:border-line ${
-        toggleable ? "cursor-pointer" : ""
-      }`}
-    >
-      {showCheck && (
-        <Radio checked={chosen} className={toggleable ? "" : "opacity-55"} />
+    <li className="flex items-center gap-3 py-3 [&+&]:border-t [&+&]:border-line">
+      {/* A checkbox only while choosing; later the row may hold a button. */}
+      {showCheck && phase === "choose" ? (
+        <label className="flex min-w-0 flex-1 items-center gap-2.5">
+          <input
+            type="checkbox"
+            checked={chosen}
+            onChange={() => onToggle(retired.id)}
+          />
+          {names}
+        </label>
+      ) : (
+        names
       )}
-      <div className="min-w-0 flex-1">
-        <p className="m-0 truncate font-display text-row font-[650] leading-[1.3]">
-          {replacement.name}
-        </p>
-        <div className="flex items-center gap-[8px] text-small text-ink-2">
-          <span className="truncate">
-            {t("onboarding.migration.replaces", { name: retired.name })}
-          </span>
-          <Tag>{t("onboarding.migration.oldFormat")}</Tag>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-[8px] text-label text-ink-3">
+      <span className="flex shrink-0 items-center gap-2 text-quiet">
         {status()}
-      </div>
+      </span>
     </li>
   );
 };

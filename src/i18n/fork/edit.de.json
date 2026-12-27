@@ -1,0 +1,24 @@
+{
+  "edit": {
+    "saveFailed": "Die Änderung ließ sich nicht speichern. Du siehst wieder den gespeicherten Text.",
+    "sentence": "Satz verbessern",
+    "paragraph": "Absatz verbessern",
+    "word": "Wort verbessern",
+    "done": "Fertig",
+    "cancel": "Abbrechen",
+    "insert": "Einfügen:",
+    "noteLaughs": "lacht",
+    "noteSighs": "seufzt",
+    "noteUnclear": "unverständlich",
+    "noTimes": "Zu diesem Text gibt es keine Zeiten, deshalb läuft er nicht mit der Stimme mit. Mit einem anderen Modell neu geschrieben kann er das.",
+    "howTo": "Zum Verbessern doppelt auf einen Absatz klicken.",
+    "noteDrawn": "gedehnt",
+    "noteDrawnHelp": "Schreibt (gedehnt) hinter ein Wort, das lang gezogen wird",
+    "stress": "Betonen",
+    "stressHelp": "Unterstreicht die markierte Silbe. Hier im Feld steht sie zwischen zwei Unterstrichen. Noch einmal nimmt es zurück.",
+    "name": "Name",
+    "nameHelp": "Kennzeichnet die markierten Wörter als echten Namen: @@ Name ##. Noch einmal nimmt es zurück.",
+    "lockedWriting": "Verbessern geht erst danach.",
+    "lockedSeparating": "Verbessern geht erst, wenn die Sprecher getrennt sind."
+  }
+}

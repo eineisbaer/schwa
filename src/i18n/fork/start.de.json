@@ -1,0 +1,80 @@
+{
+  "start": {
+    "step": "{{step}} von {{count}}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "later": "Später",
+    "skip": "Überspringen",
+    "finish": "Fertig",
+    "languages": {
+      "title": "Welche Sprachen sprichst du?",
+      "sub": "Die App schreibt auf, was du sagst. Alles bleibt auf diesem Mac.",
+      "group": "Sprachen",
+      "more": "Andere Sprache",
+      "search": "Sprache suchen",
+      "noMatch": "Keine Sprache gefunden.",
+      "pickOne": "Wähle mindestens eine Sprache.",
+      "weak": "{{languages}} wird noch nicht gut erkannt.",
+      "script": "Chinesische Schrift",
+      "zh-Hans": "Vereinfacht",
+      "zh-Hant": "Taiwan",
+      "zh-HK": "Hongkong"
+    },
+    "permissions": {
+      "title": "Mikrofon und Bedienungshilfen",
+      "titleOther": "Mikrofon",
+      "sub": "Die brauchst du nur zum Diktieren. Dateien und Links gehen auch ohne.",
+      "microphone": "Mikrofon",
+      "microphoneWhy": "Damit die App dich hören kann.",
+      "accessibility": "Bedienungshilfen",
+      "accessibilityWhy": "Damit dein Tastenkürzel überall geht und der Text dort ankommt, wo du schreibst.",
+      "allow": "Erlauben",
+      "allowName": "{{name}} erlauben",
+      "openSettings": "Einstellungen öffnen",
+      "allowed": "Erlaubt",
+      "waiting": "Ich warte …",
+      "turnOn": "Schalte Schwa in den Systemeinstellungen ein und komm dann zurück."
+    },
+    "try": {
+      "title": "Einmal probesprechen",
+      "how": "Halte <keys/> gedrückt, sag einen Satz und lass los.",
+      "loading": "Gleich kannst du sprechen. Die Spracherkennung lädt noch.",
+      "field": "Probefeld",
+      "placeholder": "Hier erscheint dein Satz",
+      "listening": "Ich höre zu.",
+      "letGo": "Lass los, wenn du fertig bist.",
+      "tapAgain": "Drück noch einmal, wenn du fertig bist.",
+      "writing": "Ich schreibe …",
+      "done": "Da ist dein Satz. Es klappt.",
+      "nothingTyped": "Der Text ist nicht angekommen. Klick ins Feld und sprich noch einmal.",
+      "silent": "Vom Mikrofon kam kein Ton. Nimm ein anderes:",
+      "noWords": "Ich habe keine Wörter verstanden. Sprich noch einmal.",
+      "slow": "Das hat {{wait}} gedauert.",
+      "faster": "Schnellere Erkennung nehmen",
+      "keys": "Tasten ändern",
+      "keysCancel": "Abbrechen",
+      "restart": "Passiert nichts? Neu starten",
+      "atLogin": "Beim Anmelden am Mac starten",
+      "blocked": "Zum Diktieren fehlt noch eine Erlaubnis. Dateien und Links gehen schon.",
+      "allowNow": "Jetzt erlauben"
+    },
+    "download": {
+      "later": "Danach lädt im Hintergrund die Spracherkennung ({{size}}).",
+      "loading": "Spracherkennung lädt: {{percent}}",
+      "loadingLeft": "Spracherkennung lädt: {{percent}}, noch {{time}}",
+      "checking": "Spracherkennung wird geprüft …",
+      "failed": "Die Spracherkennung wurde nicht geladen.",
+      "retry": "Nochmal versuchen"
+    },
+    "replace": {
+      "title": "Welche Spracherkennung?",
+      "sub": "Sie läuft auf diesem Mac.",
+      "pick": "Empfohlen",
+      "faster": "Schneller",
+      "accurate": "Genauer",
+      "all": "Alle anzeigen",
+      "download": "Laden ({{size}})",
+      "use": "Nehmen"
+    }
+  }
+}

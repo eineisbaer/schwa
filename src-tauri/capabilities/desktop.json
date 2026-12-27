@@ -1,12 +1,26 @@
 {
+  "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop-capability",
+  "description": "What the main window calls besides the app's own commands",
   "platforms": ["macOS", "windows", "linux"],
   "windows": ["main"],
   "permissions": [
-    "autostart:default",
-    "global-shortcut:default",
-    "autostart:default",
-    "autostart:default",
-    "updater:default"
+    "core:app:allow-version",
+    "core:path:allow-resolve-directory",
+    "core:path:allow-join",
+    "dialog:allow-ask",
+    "dialog:allow-open",
+    "log:allow-log",
+    "macos-permissions:allow-check-accessibility-permission",
+    "macos-permissions:allow-check-microphone-permission",
+    "macos-permissions:allow-request-accessibility-permission",
+    "macos-permissions:allow-request-microphone-permission",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "http://*" }, { "url": "https://*" }]
+    },
+    "opener:allow-reveal-item-in-dir",
+    "process:allow-exit",
+    "process:allow-restart"
   ]
 }

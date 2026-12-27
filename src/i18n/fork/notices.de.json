@@ -1,0 +1,6 @@
+{
+  "errors": {
+    "autoSaveFailedTitle": "Transkript konnte nicht gespeichert werden",
+    "autoSaveFailed": "Der Text steht weiter in der App. Prüfe in den Einstellungen den Ordner für Transkripte."
+  }
+}

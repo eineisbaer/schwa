@@ -1,0 +1,13 @@
+{
+  "text": {
+    "label": "Transcript",
+    "playFrom": "Play from {{time}}",
+    "until": "to {{time}}",
+    "edit": "Correct this sentence",
+    "follow": "Back to playback",
+    "notSeparated": "It is not yet known who says what.",
+    "pause_one": "Pause of {{count}} second",
+    "pause_other": "Pause of {{count}} seconds",
+    "unclear": "Unintelligible, one dot per second"
+  }
+}

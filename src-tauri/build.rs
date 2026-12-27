@@ -1,6 +1,9 @@
 fn main() {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    build_apple_intelligence_bridge();
+    {
+        build_apple_intelligence_bridge();
+        build_review_bridge();
+    }
 
     generate_tray_translations();
 
@@ -8,7 +11,7 @@ fn main() {
     // backend modules (the `dynamic-backends` posture in Cargo.toml). Bake an
     // $ORIGIN-relative rpath into the `handy` binary so it finds libtranscribe
     // next to it in the package — deb/rpm install into the app-private
-    // `/usr/lib/Handy` (the dir tauri already uses for resources; keeps
+    // `/usr/lib/Schwa` (the dir tauri already uses for resources; keeps
     // Handy's libs out of the ldconfig-scanned `/usr/lib`, issue #1639) while
     // the AppImage keeps them in `usr/lib` (linuxdeploy's layout), hence both
     // entries. transcribe's
@@ -16,7 +19,7 @@ fn main() {
     // (Windows resolves DLLs from the exe directory, so it needs no rpath;
     // macOS links transcribe-cpp statically via the `metal` feature.)
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
-        println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/../lib/Handy:$ORIGIN/../lib");
+        println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/../lib/Schwa:$ORIGIN/../lib");
     }
 
     // CPAL (handy-recorder's and rodio's) links two CoreAudio functions that
@@ -146,7 +149,7 @@ fn stage_vc_runtime_dlls() {
 /// ggml modules) may be the same dir — the `BTreeSet` below dedups them.
 ///
 /// Where the staged dir lands: Windows bundles it beside `handy.exe` (DLLs resolve
-/// from the exe dir); Linux deb/rpm map it into the app-private `/usr/lib/Handy`
+/// from the exe dir); Linux deb/rpm map it into the app-private `/usr/lib/Schwa`
 /// and the AppImage into `usr/lib`, both on the binary's rpath.
 fn stage_transcribe_runtime_libs() {
     use std::collections::BTreeSet;
@@ -277,6 +280,7 @@ fn generate_tray_translations() {
     let locales_dir = Path::new("../src/i18n/locales");
 
     println!("cargo:rerun-if-changed=../src/i18n/locales");
+    println!("cargo:rerun-if-changed=../src/i18n/fork");
 
     // Collect all locale translations
     let mut translations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
@@ -294,16 +298,26 @@ fn generate_tray_translations() {
 
         let content = fs::read_to_string(&json_path).unwrap();
         let parsed: serde_json::Value = serde_json::from_str(&content).unwrap();
+        // This fork's own notices live apart from Handy's locale files.
+        let fork: serde_json::Value =
+            fs::read_to_string(format!("../src/i18n/fork/notices.{lang}.json"))
+                .map(|content| serde_json::from_str(&content).unwrap())
+                .unwrap_or_default();
 
         if let Some(mut tray) = parsed.get("tray").cloned() {
-            let titles = parsed
-                .get("errors")
-                .and_then(|errors| errors.as_object())
+            let titles = [&parsed, &fork]
                 .into_iter()
+                .filter_map(|texts| texts.get("errors")?.as_object())
                 .flatten()
                 .filter(|(key, _)| key.ends_with("Title"));
             for (key, title) in titles {
                 tray[key] = title.clone();
+            }
+            // Handy's texts name the app; these bypass the frontend's renaming.
+            for text in tray.as_object_mut().unwrap().values_mut() {
+                if let Some(named) = text.as_str().map(|t| t.replace("Handy", "Schwa")) {
+                    *text = named.into();
+                }
             }
             translations.insert(lang, tray);
         }
@@ -322,7 +336,8 @@ fn generate_tray_translations() {
     );
 
     // Struct
-    out.push_str("#[derive(Debug, Clone)]\npub struct TrayStrings {\n");
+    // Older locale files still hold texts for menu items that are gone.
+    out.push_str("#[derive(Debug, Clone)]\n#[allow(dead_code)]\npub struct TrayStrings {\n");
     for (rust_field, _) in &fields {
         out.push_str(&format!("    pub {rust_field}: String,\n"));
     }
@@ -337,7 +352,11 @@ fn generate_tray_translations() {
     for (lang, tray) in &translations {
         out.push_str(&format!("    m.insert(\"{lang}\", TrayStrings {{\n"));
         for (rust_field, json_key) in &fields {
-            let val = tray.get(json_key).and_then(|v| v.as_str()).unwrap_or("");
+            let val = tray
+                .get(json_key)
+                .or_else(|| english.get(json_key))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
             out.push_str(&format!(
                 "        {rust_field}: \"{}\".to_string(),\n",
                 escape_string(val)
@@ -380,8 +399,7 @@ fn escape_string(s: &str) -> String {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn build_apple_intelligence_bridge() {
     use std::env;
-    use std::path::{Path, PathBuf};
-    use std::process::Command;
+    use std::path::Path;
 
     const REAL_SWIFT_FILE: &str = "swift/apple_intelligence.swift";
     const STUB_SWIFT_FILE: &str = "swift/apple_intelligence_stub.swift";
@@ -391,24 +409,7 @@ fn build_apple_intelligence_bridge() {
     println!("cargo:rerun-if-changed={STUB_SWIFT_FILE}");
     println!("cargo:rerun-if-changed={BRIDGE_HEADER}");
 
-    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
-    let object_path = out_dir.join("apple_intelligence.o");
-    let static_lib_path = out_dir.join("libapple_intelligence.a");
-
-    // SDKROOT/SWIFTC env-var overrides let non-Xcode toolchains (e.g. nixpkgs
-    // with apple-sdk_* + standalone swift) bypass xcrun, which is Xcode-only.
-    let sdk_path = env::var("SDKROOT").unwrap_or_else(|_| {
-        String::from_utf8(
-            Command::new("xcrun")
-                .args(["--sdk", "macosx", "--show-sdk-path"])
-                .output()
-                .expect("Failed to locate macOS SDK")
-                .stdout,
-        )
-        .expect("SDK path is not valid UTF-8")
-        .trim()
-        .to_string()
-    });
+    let sdk_path = sdk_path();
 
     // Check if the SDK supports FoundationModels (required for Apple Intelligence)
     let framework_path =
@@ -459,6 +460,63 @@ fn build_apple_intelligence_bridge() {
         panic!("Source file {} is missing!", source_file);
     }
 
+    compile_swift(&sdk_path, source_file, BRIDGE_HEADER, "apple_intelligence");
+    println!("cargo:rustc-link-lib=framework=Foundation");
+
+    if has_foundation_models {
+        // Use weak linking so the app can launch on systems without FoundationModels
+        println!("cargo:rustc-link-arg=-weak_framework");
+        println!("cargo:rustc-link-arg=FoundationModels");
+    }
+
+    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+}
+
+/// Names and sounds in a recording, for going through suggestions.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn build_review_bridge() {
+    println!("cargo:rerun-if-changed=swift/review.swift");
+    println!("cargo:rerun-if-changed=swift/review_bridge.h");
+    compile_swift(
+        &sdk_path(),
+        "swift/review.swift",
+        "swift/review_bridge.h",
+        "review",
+    );
+    for framework in ["AVFoundation", "AppKit", "NaturalLanguage", "SoundAnalysis"] {
+        println!("cargo:rustc-link-lib=framework={framework}");
+    }
+}
+
+// SDKROOT/SWIFTC env-var overrides let non-Xcode toolchains (e.g. nixpkgs
+// with apple-sdk_* + standalone swift) bypass xcrun, which is Xcode-only.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn sdk_path() -> String {
+    std::env::var("SDKROOT").unwrap_or_else(|_| {
+        String::from_utf8(
+            std::process::Command::new("xcrun")
+                .args(["--sdk", "macosx", "--show-sdk-path"])
+                .output()
+                .expect("Failed to locate macOS SDK")
+                .stdout,
+        )
+        .expect("SDK path is not valid UTF-8")
+        .trim()
+        .to_string()
+    })
+}
+
+/// Compiles one Swift file into a static library `lib<name>.a` and links it.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn compile_swift(sdk_path: &str, source_file: &str, header: &str, name: &str) {
+    use std::env;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
+    let object_path = out_dir.join(format!("{name}.o"));
+    let static_lib_path = out_dir.join(format!("lib{name}.a"));
+
     // See SDKROOT note above — same env-override pattern for non-Xcode toolchains.
     let swiftc_path = env::var("SWIFTC").unwrap_or_else(|_| {
         String::from_utf8(
@@ -478,7 +536,7 @@ fn build_apple_intelligence_bridge() {
         .and_then(|p| p.parent())
         .map(|root| root.join("lib/swift/macosx"))
         .expect("Unable to determine Swift toolchain lib directory");
-    let sdk_swift_lib = Path::new(&sdk_path).join("usr/lib/swift");
+    let sdk_swift_lib = Path::new(sdk_path).join("usr/lib/swift");
 
     // Use macOS 11.0 as deployment target for compatibility
     // The @available(macOS 26.0, *) checks in Swift handle runtime availability
@@ -497,10 +555,10 @@ fn build_apple_intelligence_bridge() {
             "-target",
             "arm64-apple-macosx11.0",
             "-sdk",
-            &sdk_path,
+            sdk_path,
             "-O",
             "-import-objc-header",
-            BRIDGE_HEADER,
+            header,
             "-c",
             source_file,
             "-o",
@@ -509,7 +567,7 @@ fn build_apple_intelligence_bridge() {
                 .expect("Failed to convert object path to string"),
         ])
         .status()
-        .expect("Failed to invoke swiftc for Apple Intelligence bridge");
+        .expect("Failed to invoke swiftc");
 
     if !status.success() {
         panic!("swiftc failed to compile {source_file}");
@@ -527,28 +585,19 @@ fn build_apple_intelligence_bridge() {
                 .expect("Failed to convert object path to string"),
         ])
         .status()
-        .expect("Failed to create static library for Apple Intelligence bridge");
+        .expect("Failed to create a static library");
 
     if !status.success() {
-        panic!("libtool failed for Apple Intelligence bridge");
+        panic!("libtool failed for {source_file}");
     }
 
     println!("cargo:rustc-link-search=native={}", out_dir.display());
-    println!("cargo:rustc-link-lib=static=apple_intelligence");
+    println!("cargo:rustc-link-lib=static={name}");
     println!(
         "cargo:rustc-link-search=native={}",
         toolchain_swift_lib.display()
     );
     println!("cargo:rustc-link-search=native={}", sdk_swift_lib.display());
-    println!("cargo:rustc-link-lib=framework=Foundation");
-
-    if has_foundation_models {
-        // Use weak linking so the app can launch on systems without FoundationModels
-        println!("cargo:rustc-link-arg=-weak_framework");
-        println!("cargo:rustc-link-arg=FoundationModels");
-    }
-
-    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
 }
 
 /// Returns true when the active developer directory is the standalone Command

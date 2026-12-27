@@ -1,0 +1,13 @@
+{
+  "timeline": {
+    "name": "Position in the recording",
+    "value": "{{time}} of {{total}}",
+    "valueVoice": "{{time}} of {{total}}, {{name}}",
+    "range": "{{from}} to {{to}}",
+    "pause": "Pause",
+    "all": "Show all",
+    "closer": "Zoom in on the timeline",
+    "wider": "Zoom out on the timeline",
+    "shown": "Shown: {{from}} to {{to}}"
+  }
+}

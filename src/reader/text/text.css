@@ -1,0 +1,280 @@
+/* The reading column. Classes starting with tx- that mark words and passages
+ * are set on the elements by useMarks.ts. */
+
+.tx-scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.tx-column {
+  /* About 70 characters. */
+  --measure: 32em;
+  /* What stands before the text: time and bar with their gaps. */
+  --gutter: 73px;
+  padding: 4px 16px 0 20px;
+}
+
+.tx-passage {
+  display: grid;
+  grid-template-columns: 46px 3px minmax(0, var(--measure)) 30px;
+  column-gap: 12px;
+  padding-block: 8px;
+  /* Hours of text: what is off screen is not laid out until it comes near. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 70px;
+}
+
+.tx-gutter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 12px;
+  color: var(--color-quiet);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tx-time {
+  height: 28px;
+  padding-inline: 3px;
+  margin-inline-end: -3px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tx-time:hover {
+  color: var(--color-print);
+  background: var(--color-fill);
+}
+
+.tx-until {
+  line-height: 14px;
+}
+
+.tx-bar {
+  margin-block: 4px;
+  border-radius: 2px;
+  background: var(--voice);
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+
+.tx-hovered .tx-bar {
+  opacity: 0.7;
+}
+
+.tx-heard .tx-bar {
+  opacity: 1;
+}
+
+.tx-hovered .tx-gutter,
+.tx-heard .tx-gutter {
+  color: var(--color-print);
+}
+
+.tx-heard .tx-time {
+  font-weight: 600;
+}
+
+.tx-name {
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.tx-words {
+  overflow-wrap: anywhere;
+}
+
+.tx-card {
+  width: 28em;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: var(--color-fill);
+  white-space: pre-line;
+}
+
+.tx-column [data-c] {
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.tx-column [data-c]:hover {
+  background: var(--color-fill-strong);
+}
+
+.tx-soft {
+  color: var(--color-quiet);
+}
+
+.tx-column u {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.tx-aside {
+  color: var(--color-quiet);
+  font-size: 14px;
+}
+
+.tx-column [data-s] {
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.tx-column .tx-aim {
+  background: var(--color-accent-wash);
+}
+
+/* The place asked about while going through. */
+.tx-column .tx-review {
+  background: var(--color-mark);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+/* The note that accepting would write there. */
+.tx-column [data-note]::after {
+  content: " " attr(data-note);
+  color: var(--color-accent);
+  font-size: 14px;
+  font-style: italic;
+}
+
+.tx-column .tx-changed {
+  text-decoration: underline 2px var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.tx-column .tx-spoken {
+  background: var(--color-accent-wash);
+  box-shadow: 0 2px 0 var(--color-accent);
+}
+
+.tx-column .tx-hit {
+  background: var(--color-mark);
+}
+
+.tx-column .tx-hit-now {
+  background: var(--color-mark);
+  outline: 2px solid var(--color-print);
+}
+
+/* The word the arrow keys are at, or the one that was clicked. */
+.tx-column [data-c].tx-marked {
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* While it plays on, only a ring stays, clear of the word being said. */
+.tx-column [data-c].tx-kept:not(.tx-spoken) {
+  box-shadow: 0 0 0 1.5px var(--color-edge);
+}
+
+.tx-scroll[data-marked]:focus-visible {
+  outline: none;
+}
+
+/* A word being typed anew: no wider and no taller than the word itself. */
+.tx-field {
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--color-accent);
+  outline: none;
+  white-space: pre-wrap;
+}
+
+.tx-field:empty {
+  padding-inline: 0.5ch;
+}
+
+/* No ":focus-within" in the text: with hours of it, WebKit then takes a tenth
+ * of a second for every change of focus. */
+.tx-tools {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The text is being written anew: no pencil. */
+[data-locked] .tx-tools {
+  visibility: hidden;
+}
+
+/* Stays in sight while a long passage runs past. */
+.tx-tools > button {
+  position: sticky;
+  top: 4px;
+  width: 30px;
+  height: 28px;
+  opacity: 0;
+}
+
+.tx-passage:hover .tx-tools > button,
+.tx-tools > button:focus {
+  opacity: 1;
+}
+
+/* A conversation: one bar and one time for all that someone says in a row. */
+.tx-column[data-view="talk"] .tx-passage {
+  max-width: calc(var(--measure) + var(--gutter) + 42px);
+  padding-block: 0;
+}
+
+.tx-column[data-view="talk"] .tx-bar {
+  margin-block: 0;
+}
+
+.tx-column[data-view="talk"] .tx-passage:not([data-turn]) > :not(.tx-bar) {
+  padding-block-start: 10px;
+}
+
+.tx-column[data-view="talk"] .tx-passage[data-turn]:not(:first-child) {
+  margin-block-start: 20px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.tx-column[data-view="talk"]
+  .tx-passage:not([data-turn], .tx-hovered, .tx-heard)
+  .tx-time:not(:focus) {
+  opacity: 0;
+}
+
+.tx-column[data-view="talk"] .tx-name {
+  font-size: 16px;
+  line-height: 28px;
+}
+
+.tx-column[data-view="subtitles"] .tx-passage {
+  /* Room for "to 1:00:00". */
+  grid-template-columns: 62px 3px minmax(0, var(--measure)) 30px;
+  padding-block: 5px;
+  white-space: nowrap;
+}
+
+.tx-column[data-view="subtitles"] .tx-time {
+  height: 22px;
+  margin-block-start: 6px;
+}
+
+.tx-separate {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  max-width: calc(var(--measure) * 1.3 + var(--gutter));
+  margin-block: 4px 12px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: var(--color-fill);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.tx-plain {
+  max-width: calc(var(--measure) + var(--gutter));
+  padding-block: 8px;
+  padding-inline-start: var(--gutter);
+}

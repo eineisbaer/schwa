@@ -1,8 +1,10 @@
 use clap::Parser;
 use std::path::PathBuf;
 
+use crate::transcript_export::ExportFormat;
+
 #[derive(Parser, Debug, Clone, Default)]
-#[command(name = "handy", about = "Handy - Speech to Text")]
+#[command(name = "schwa", about = "Schwa - Speech to Text")]
 pub struct CliArgs {
     /// Start with the main window hidden
     #[arg(long)]
@@ -13,17 +15,17 @@ pub struct CliArgs {
     pub no_tray: bool,
 
     /// Toggle transcription on/off (sent to the running instance, or starts
-    /// recording once Handy has launched)
+    /// recording once Schwa has launched)
     #[arg(long)]
     pub toggle_transcription: bool,
 
     /// Toggle transcription with post-processing on/off (sent to the running
-    /// instance, or starts recording once Handy has launched)
+    /// instance, or starts recording once Schwa has launched)
     #[arg(long)]
     pub toggle_post_process: bool,
 
     /// Cancel the current operation (sent to the running instance; does
-    /// nothing if Handy isn't running yet)
+    /// nothing if Schwa isn't running yet)
     #[arg(long)]
     pub cancel: bool,
 
@@ -61,7 +63,47 @@ pub struct CliArgs {
     #[arg(long, value_name = "N")]
     pub repeat: Option<usize>,
 
+    /// Print --transcribe-file as a file job would save it: the transcript
+    /// alone, in this format. Takes any file the app takes, not just WAV.
+    #[arg(long, value_name = "txt|srt|vtt|json", value_parser = export_format)]
+    pub format: Option<ExportFormat>,
+
+    /// Tell the speakers apart in the --format output, with the installed
+    /// speaker model or the one SCHWA_SPEAKER_MODEL names.
+    #[arg(long, requires = "format")]
+    pub speakers: bool,
+
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,
+}
+
+fn export_format(name: &str) -> Result<ExportFormat, String> {
+    [
+        ExportFormat::Txt,
+        ExportFormat::Rtf,
+        ExportFormat::Srt,
+        ExportFormat::Vtt,
+        ExportFormat::Json,
+    ]
+    .into_iter()
+    .find(|format| format.extension() == name)
+    .ok_or_else(|| "use txt, rtf, srt, vtt or json".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CliArgs;
+    use clap::CommandFactory;
+
+    #[test]
+    fn the_help_names_this_app() {
+        let help = CliArgs::command().render_long_help().to_string();
+        assert!(help.starts_with("Schwa - Speech to Text"), "{help}");
+        assert!(help.contains("Usage: schwa"), "{help}");
+        assert!(
+            !help.contains("Handy") && !help.contains("TRANSCRIBER"),
+            "{help}"
+        );
+    }
 }

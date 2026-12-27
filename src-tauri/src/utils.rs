@@ -23,7 +23,9 @@ pub fn redact_text(text: &str) -> &str {
 }
 
 /// Main window's opening and minimum page size, in logical pixels.
-pub const MAIN_WINDOW_SIZE: (f64, f64) = (720.0, 600.0);
+pub const MAIN_WINDOW_SIZE: (f64, f64) = (1240.0, 800.0);
+/// The smallest size the layout still works at.
+pub const MAIN_WINDOW_MIN_SIZE: (f64, f64) = (900.0, 620.0);
 
 /// Title bar height in logical pixels (macOS draws it inside the inner size).
 /// Call on the main thread.
@@ -133,7 +135,7 @@ pub fn foreground_window_is_elevated() -> bool {
         // needs no closing.
         let ours = unsafe { process_integrity_level(GetCurrentProcess()) }.ok();
         let foreground = foreground_integrity();
-        log::debug!("Integrity levels: foreground {foreground:?}, Handy {ours:?}");
+        log::debug!("Integrity levels: foreground {foreground:?}, Schwa {ours:?}");
         integrity_blocks_input(foreground, ours)
     }
 

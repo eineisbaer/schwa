@@ -140,6 +140,9 @@ export const usePlace = (id: string): Place => {
 
 export const useIsTarget = (id: string) => usePageState((s) => s.target === id);
 
+/** The model being loaded after it was picked. */
+export const useSwitching = () => usePageState((s) => s.switching);
+
 const select = async (id: string) => {
   // A file is transcribing, so the model in use can't change.
   if (areModelsLocked()) {

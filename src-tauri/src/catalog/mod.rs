@@ -354,12 +354,16 @@ pub struct LanguageDetectorFile {
     pub labels: Vec<String>,
 }
 
-pub static LANGUAGE_DETECTOR: Lazy<Option<LanguageDetectorFile>> = Lazy::new(|| {
-    let id = ROOT.language_detector.as_deref()?;
-    let model = ROOT
-        .models
-        .iter()
-        .find(|m| m.id == id && m.role == "langid")?;
+pub static LANGUAGE_DETECTOR: Lazy<Option<LanguageDetectorFile>> =
+    Lazy::new(|| side_model(ROOT.language_detector.as_deref()?, "langid"));
+
+/// The model that tells speakers apart, at the package's default quant.
+pub static SPEAKER_MODEL: Lazy<Option<LanguageDetectorFile>> =
+    Lazy::new(|| side_model("Nemotron-3-Diarization", "diarize"));
+
+/// A model that produces no text and only helps transcription.
+fn side_model(id: &str, role: &str) -> Option<LanguageDetectorFile> {
+    let model = ROOT.models.iter().find(|m| m.id == id && m.role == role)?;
     let file = model.default_file()?;
     Some(LanguageDetectorFile {
         repo_id: model.repository.clone(),
@@ -369,7 +373,20 @@ pub static LANGUAGE_DETECTOR: Lazy<Option<LanguageDetectorFile>> = Lazy::new(|| 
         sha256: file.sha256.clone(),
         labels: model.languages.clone(),
     })
-});
+}
+
+impl LanguageDetectorFile {
+    /// Ordered mirror URLs for this file.
+    pub fn mirrors(&self) -> Vec<MirrorFile> {
+        mirror_files(
+            &self.repo_id,
+            &self.revision,
+            &self.filename,
+            &self.sha256,
+            self.size_bytes,
+        )
+    }
+}
 
 /// A mirror copy of a catalog model's file, with the expected content hash for
 /// end-to-end verification. Mirrors are untrusted bit-pipes: the sha256 here
@@ -405,19 +422,6 @@ pub fn mirror_fallbacks(model_id: &str) -> Vec<MirrorFile> {
         &file.sha256,
         file.size,
     )
-}
-
-/// Ordered mirror URLs for the language detector's file.
-pub fn language_detector_mirrors() -> Vec<MirrorFile> {
-    LANGUAGE_DETECTOR.as_ref().map_or_else(Vec::new, |d| {
-        mirror_files(
-            &d.repo_id,
-            &d.revision,
-            &d.filename,
-            &d.sha256,
-            d.size_bytes,
-        )
-    })
 }
 
 fn mirror_files(
@@ -509,6 +513,14 @@ mod tests {
         assert!(detector.filename.ends_with(".gguf"));
         assert!(detector.labels.iter().any(|l| l == "en"));
         assert!(detector.labels.iter().any(|l| l == "iw"));
+    }
+
+    #[test]
+    fn names_a_speaker_model() {
+        let model = SPEAKER_MODEL
+            .as_ref()
+            .expect("catalog has the speaker model");
+        assert!(model.filename.ends_with(".gguf"));
     }
 
     #[test]

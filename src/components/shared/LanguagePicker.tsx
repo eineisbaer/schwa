@@ -54,7 +54,7 @@ export const LanguageChip: React.FC<LanguageChipProps> = ({
   );
   if (variant === "soft") {
     const soft =
-      "inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-wash text-xs font-medium text-text";
+      "inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-chip bg-fill text-[13px] font-medium text-print";
     if (locked) return <span className={`${soft} px-2.5`}>{name}</span>;
     return (
       <button
@@ -62,10 +62,10 @@ export const LanguageChip: React.FC<LanguageChipProps> = ({
         aria-label={removeLabel}
         onMouseDown={(e) => e.preventDefault()}
         onClick={onRemove}
-        className={`group ${soft} cursor-pointer ps-2.5 pe-1.5 transition-colors hover:bg-line`}
+        className={`group ${soft} cursor-pointer ps-2.5 pe-1.5 transition-colors hover:bg-fill-strong`}
       >
         {name}
-        <span className="grid size-[14px] place-items-center text-ink-3 transition-colors group-hover:text-text">
+        <span className="grid size-[14px] place-items-center text-quiet transition-colors group-hover:text-print">
           <RemoveIcon />
         </span>
       </button>
@@ -73,7 +73,7 @@ export const LanguageChip: React.FC<LanguageChipProps> = ({
   }
   if (locked)
     return (
-      <span className="inline-flex h-[28px] items-center rounded-full border-[1.5px] border-line-strong bg-background px-[12px] text-small font-semibold text-text">
+      <span className="inline-flex h-8 items-center rounded-control border border-line bg-fill px-3 text-[13px] font-medium text-print">
         {name}
       </span>
     );
@@ -86,10 +86,10 @@ export const LanguageChip: React.FC<LanguageChipProps> = ({
         e.preventDefault();
         onRemove();
       }}
-      className="group inline-flex h-[28px] cursor-pointer items-center gap-[6px] rounded-full border-[1.5px] border-line-strong bg-background ps-[12px] pe-[6px] text-small font-semibold text-text hover:border-ink-3"
+      className="group inline-flex h-8 cursor-pointer items-center gap-[6px] rounded-control border border-line bg-ground ps-3 pe-1.5 text-[13px] font-medium text-print hover:bg-fill"
     >
       {name}
-      <span className="grid size-[18px] place-items-center rounded-full leading-none text-ink-2 group-hover:bg-line">
+      <span className="grid size-[18px] place-items-center rounded-chip leading-none text-quiet group-hover:bg-fill-strong">
         <RemoveIcon />
       </span>
     </button>
@@ -115,10 +115,8 @@ export const LanguageOption: React.FC<LanguageOptionProps> = ({
   <button
     type="button"
     onClick={onPick}
-    className={`flex h-[46px] cursor-pointer flex-col justify-center rounded-[9px] px-[12px] text-start leading-[1.25] hover:bg-wash ${
-      highlighted
-        ? "border-[1.5px] border-line-strong bg-wash"
-        : "border border-transparent"
+    className={`flex h-[46px] cursor-pointer flex-col justify-center rounded-control border border-transparent px-[12px] text-start leading-[1.25] ${
+      highlighted ? "bg-accent-wash" : "hover:bg-fill"
     }`}
   >
     <b
@@ -127,7 +125,7 @@ export const LanguageOption: React.FC<LanguageOptionProps> = ({
     >
       {language.native}
     </b>
-    <small className="text-label text-ink-3">
+    <small className="text-[13px] text-quiet">
       {language.native !== name ? name : "\u00a0"}
     </small>
   </button>
@@ -285,7 +283,7 @@ export const LanguageSearchField: React.FC<{
         value={picker.query}
         onChange={(e) => picker.setQuery(e.target.value)}
         onKeyDown={onKeyDown}
-        className={`h-[30px] flex-1 border-0 bg-transparent px-[8px] text-text outline-none placeholder:text-ink-3 ${inputClassName}`}
+        className={`h-[30px] flex-1 border-0 bg-transparent px-[8px] text-print outline-none placeholder:text-quiet ${inputClassName}`}
       />
     </div>
   );
@@ -315,7 +313,7 @@ export const LanguageOptions: React.FC<{
       ))}
       {!available.length && (
         <div
-          className={`col-span-full text-center text-small text-ink-3 ${emptyClassName}`}
+          className={`col-span-full text-center text-[13px] text-quiet ${emptyClassName}`}
         >
           {matches.length
             ? t("languagePicker.alreadyAdded", {

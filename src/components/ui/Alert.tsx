@@ -15,26 +15,14 @@ const variantStyles: Record<
   AlertVariant,
   { container: string; icon: string; text: string }
 > = {
-  error: {
-    container: "bg-error-wash",
-    icon: "text-error",
-    text: "text-error",
-  },
+  error: { container: "bg-fill", icon: "text-error", text: "text-error" },
   warning: {
-    container: "bg-warning-wash",
+    container: "bg-fill",
     icon: "text-warning",
     text: "text-warning",
   },
-  info: {
-    container: "bg-wash",
-    icon: "text-ink-2",
-    text: "text-ink-2",
-  },
-  success: {
-    container: "bg-moss-wash",
-    icon: "text-moss",
-    text: "text-moss",
-  },
+  info: { container: "bg-fill", icon: "text-quiet", text: "text-print" },
+  success: { container: "bg-fill", icon: "text-print", text: "text-print" },
 };
 
 const variantIcons: Record<AlertVariant, React.ElementType> = {
@@ -55,10 +43,13 @@ export const Alert: React.FC<AlertProps> = ({
 
   return (
     <div
-      className={`flex items-start gap-3 p-4 ${styles.container} ${contained ? "" : "rounded-lg"} ${className}`}
+      className={`flex items-start gap-2.5 p-3 ${styles.container} ${contained ? "" : "rounded-card"} ${className}`}
     >
-      <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${styles.icon}`} />
-      <p className={`text-sm ${styles.text}`}>{children}</p>
+      <Icon
+        aria-hidden="true"
+        className={`size-4 shrink-0 mt-px ${styles.icon}`}
+      />
+      <p className={`text-[13px] leading-[18px] ${styles.text}`}>{children}</p>
     </div>
   );
 };

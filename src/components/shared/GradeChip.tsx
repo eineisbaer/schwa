@@ -12,12 +12,12 @@ interface GradeChipProps {
 
 // Each letter's full class set, so no two classes compete for a property.
 const LETTER_CLASSES: Record<GradeLetter, string> = {
-  A: "text-background font-bold border-transparent bg-text",
-  B: "text-text font-bold border-transparent bg-line",
-  C: "text-text font-bold bg-transparent border-ink-3",
-  D: "text-text font-bold bg-transparent border-dashed border-ink-3",
-  F: "text-text font-bold bg-transparent border-transparent",
-  none: "text-ink-3 font-medium bg-transparent border-transparent",
+  A: "text-on-accent font-semibold border-transparent bg-accent",
+  B: "text-print font-semibold border-transparent bg-fill-strong",
+  C: "text-print font-semibold bg-transparent border-edge",
+  D: "text-print font-semibold bg-transparent border-dashed border-edge",
+  F: "text-print font-semibold bg-transparent border-transparent",
+  none: "text-quiet font-medium bg-transparent border-transparent",
 };
 
 /** A model's accuracy grade for one language. */
@@ -27,7 +27,7 @@ export const GradeChip: React.FC<GradeChipProps> = ({
   dense = false,
 }) => (
   <span
-    className={`inline-grid place-items-center rounded-chip border font-display leading-none h-[22px] ${dense ? "min-w-[24px] px-[3px] text-tag" : "min-w-[30px] px-[5px] text-small"} ${LETTER_CLASSES[letter]}`}
+    className={`inline-grid place-items-center rounded-chip border leading-none h-5 ${dense ? "min-w-[24px] px-[2px]" : "min-w-[28px] px-[5px]"} text-[12px] ${LETTER_CLASSES[letter]}`}
   >
     {/* Trim to cap height so the letter, is centered. */}
     <span className="block [text-box:trim-both_cap_alphabetic]">{label}</span>

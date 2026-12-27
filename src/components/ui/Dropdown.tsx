@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Check, ChevronDown } from "lucide-react";
 
 export interface DropdownOption {
   value: string;
@@ -19,7 +20,7 @@ interface DropdownProps {
   onOpen?: () => void;
   /** Where the menu opens: below the button (default), or above it. */
   placement?: "below" | "above";
-  /** Highlight colour for hover and selection. */
+  /** Kept for onboarding; there is one look. */
   tone?: "brand" | "neutral";
 }
 
@@ -29,11 +30,10 @@ export const Dropdown: React.FC<DropdownProps> = ({
   onSelect,
   className = "",
   menuClassName,
-  placeholder = "Select an option...",
+  placeholder,
   disabled = false,
   onOpen,
   placement = "below",
-  tone = "brand",
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -53,11 +53,6 @@ export const Dropdown: React.FC<DropdownProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // The trigger's hover; in the menu, hover is grey so it never looks chosen.
-  const hover =
-    tone === "neutral" ? "hover:bg-wash" : "hover:bg-logo-primary/10";
-  const chosen = tone === "neutral" ? "bg-line" : "bg-logo-primary/15";
-
   const selectedOption = options.find(
     (option) => option.value === selectedValue,
   );
@@ -70,15 +65,37 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const handleToggle = () => {
     if (disabled) return;
     if (!isOpen) onOpen?.();
+    // A click doesn't focus a button in WebKit, so Escape would miss it.
+    triggerRef.current?.focus();
     setIsOpen(!isOpen);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Escape" || !isOpen || disabled) return;
+    if (disabled) return;
+    if (event.key === "Escape" && isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    // Arrows open the list and walk it, like a macOS pop-up button.
+    const step =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
     event.preventDefault();
-    event.stopPropagation();
-    setIsOpen(false);
-    triggerRef.current?.focus();
+    if (!isOpen) {
+      handleToggle();
+      return;
+    }
+    const items = [
+      ...(dropdownRef.current?.querySelectorAll<HTMLButtonElement>(
+        "[data-option]:not(:disabled)",
+      ) ?? []),
+    ];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = at < 0 ? (step > 0 ? 0 : items.length - 1) : at + step;
+    items[Math.max(0, Math.min(items.length - 1, next))]?.focus();
   };
 
   return (
@@ -90,38 +107,29 @@ export const Dropdown: React.FC<DropdownProps> = ({
       <button
         type="button"
         ref={triggerRef}
-        className={`px-2 py-[5px] text-sm font-semibold bg-wash border border-line-strong rounded-md min-w-[200px] w-full text-start grid grid-cols-[1fr_auto] gap-2 items-center transition-all duration-150 ${
-          disabled
-            ? "opacity-50 cursor-not-allowed"
-            : `${hover} cursor-pointer ${tone === "neutral" ? "hover:border-ink-3" : "hover:border-logo-primary"}`
-        }`}
+        className="grid h-8 w-full min-w-[180px] cursor-pointer grid-cols-[1fr_auto] items-center gap-2 rounded-control border border-line bg-ground ps-2.5 pe-2 text-start text-[13px] font-medium enabled:hover:bg-fill aria-expanded:bg-fill disabled:cursor-default disabled:opacity-45"
         onClick={handleToggle}
         disabled={disabled}
         aria-expanded={isOpen}
       >
-        <span className="truncate">{selectedOption?.label || placeholder}</span>
-        <svg
-          className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "transform rotate-180" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
+        <span className="truncate">
+          {selectedOption?.label || placeholder || t("pages.choose")}
+        </span>
+        <ChevronDown
+          className={`size-4 text-quiet ${isOpen ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
       </button>
       {isOpen && !disabled && (
         <div
-          className={`absolute ${placement === "above" ? "bottom-full mb-1" : "top-full mt-1"} bg-background border border-line rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto p-1 ${
-            menuClassName ?? "left-0 right-0"
+          // Near the bottom of the page it would open out of sight.
+          ref={(menu) => menu?.scrollIntoView({ block: "nearest" })}
+          className={`absolute ${placement === "above" ? "bottom-full mb-1" : "top-full mt-1"} z-50 max-h-60 overflow-y-auto rounded-panel border border-line bg-ground p-1.5 text-[13px] leading-[18px] shadow-[0_10px_34px_rgb(0_0_0/0.2)] dark:bg-side ${
+            menuClassName ?? "end-0 w-max min-w-full max-w-xs"
           }`}
         >
           {options.length === 0 ? (
-            <div className="px-2 py-1.5 text-sm text-ink-3">
+            <div className="px-2.5 py-1.5 text-quiet">
               {t("common.noOptionsFound")}
             </div>
           ) : (
@@ -131,43 +139,26 @@ export const Dropdown: React.FC<DropdownProps> = ({
                 <button
                   key={option.value}
                   type="button"
-                  className={`flex w-full items-center gap-2 rounded-md px-2 text-sm text-start transition-colors duration-150 ${
-                    option.description ? "py-2" : "py-1.5"
-                  } ${isChosen ? chosen : "hover:bg-wash"} ${
-                    option.disabled ? "opacity-50 cursor-not-allowed" : ""
+                  data-option
+                  aria-current={isChosen || undefined}
+                  className={`flex w-full cursor-pointer items-center gap-2 rounded-chip px-2.5 py-1.5 text-start enabled:hover:bg-fill focus:bg-fill focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-45 ${
+                    isChosen ? "bg-accent-wash" : ""
                   }`}
                   onClick={() => handleSelect(option.value)}
                   disabled={option.disabled}
                 >
                   <span className="min-w-0 flex-1">
-                    <span
-                      className={`block whitespace-normal break-words ${
-                        isChosen ? "font-semibold" : ""
-                      }`}
-                    >
+                    <span className="block font-medium break-words whitespace-normal">
                       {option.label}
                     </span>
                     {option.description && (
-                      <span className="mt-0.5 block whitespace-normal text-xs font-normal leading-snug text-ink-3">
+                      <span className="block whitespace-normal text-[12px] leading-4 text-quiet">
                         {option.description}
                       </span>
                     )}
                   </span>
                   {isChosen && (
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      className="shrink-0 text-ink-2"
-                    >
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
+                    <Check className="size-4 shrink-0" aria-hidden="true" />
                   )}
                 </button>
               );

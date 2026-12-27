@@ -4,7 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
 import { commands } from "@/bindings";
-import { SECURE_INPUT_HELP_URL } from "@/components/SecureInputWarning";
+import { SECURE_INPUT_URL } from "@/lib/constants/help";
 import { useSettings } from "@/hooks/useSettings";
 import {
   getKeyName,
@@ -99,7 +99,7 @@ export const useShortcutCapture = (
             title: t("secureInput.recorderBlocked"),
             action: {
               label: t("secureInput.learnMore"),
-              onClick: () => openUrl(SECURE_INPUT_HELP_URL),
+              onClick: () => openUrl(SECURE_INPUT_URL),
             },
           });
         } else {

@@ -29,7 +29,7 @@ dist-ssr
 .claude/
 
 /target/
-recording_*
+recording_*.wav
 .crush/
 
 # Playwright
@@ -37,11 +37,13 @@ playwright-report/
 test-results/
 blob-report/
 
-.direnv
-.envrc
-
-# Nix build output
-result
-
 # Python bytecode (scripts/)
 __pycache__/
+
+# Impeccable working files
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/questions/
+
+# Pictures taken by scripts/look.ts
+/.look/

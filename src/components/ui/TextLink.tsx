@@ -6,7 +6,7 @@ export const TextLink: React.FC<
 > = ({ className = "", type = "button", ...props }) => (
   <button
     type={type}
-    className={`py-[2px] text-small text-ink-2 underline decoration-line underline-offset-[3px] cursor-pointer hover:text-text hover:decoration-current ${className}`}
+    className={`cursor-pointer rounded-sm py-[2px] text-[13px] text-accent underline-offset-[3px] hover:underline ${className}`}
     {...props}
   />
 );

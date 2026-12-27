@@ -11,10 +11,8 @@ type Mode = "hold" | "tap";
 type Phase = "idle" | "listening" | "typing";
 type TakeResult =
   | { kind: "none" }
-  /** First time for this way; the other is still to do. */
-  | { kind: "done"; way: Mode }
-  /** Both ways done. */
-  | { kind: "finale" }
+  /** The words are in the note. */
+  | { kind: "done" }
   /** It transcribed, but the cursor wasn't in the note. */
   | { kind: "nothingTyped" }
   /** The microphone sent only digital silence. */
@@ -22,10 +20,6 @@ type TakeResult =
   /** Sound, but no words in it. */
   | { kind: "noWords" };
 
-/** In the order they're asked for. */
-const WAYS: Mode[] = ["hold", "tap"];
-
-const ADVANCE_MS = 2000;
 const NO_WORDS_MS = 5000;
 
 /**
@@ -41,18 +35,15 @@ const WAIT_SHOWN_MS = 500;
 
 export const useTryEngine = ({ os }: { os: OSType }) => {
   const { getSetting } = useSettings();
-  const { preview, lessons, setLessons } = useOnboardingStore();
+  const { preview, set } = useOnboardingStore();
   const shortcut = getSetting("bindings")?.transcribe?.current_binding ?? "";
   const threshold = getSetting("hold_threshold_ms") ?? 300;
-
-  const todo = WAYS.find((w) => !lessons[w]);
 
   /** The current take's way, once known. */
   const [take, setTake] = useState<Mode | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [recordDown, setRecordDown] = useState(false);
   const [result, setResult] = useState<TakeResult>({ kind: "none" });
-  const [fives, setFives] = useState(0);
   /** Wait of the last take that was too slow for this model. */
   const [slowWait, setSlowWait] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -154,7 +145,6 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
     });
     const offDone = events.transcriptionCompleteEvent.listen(({ payload }) => {
       clearTimeout(waitTimer.current);
-      const way = takeRef.current ?? (lockedRef.current ? "tap" : "hold");
       // Read focus now, not when the result is shown.
       const landed =
         document.activeElement === field.current && document.hasFocus();
@@ -187,28 +177,11 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
           setResult({ kind: "nothingTyped" });
           return;
         }
-        // Read fresh: this listener outlives the render it was made in.
-        const before = useOnboardingStore.getState().lessons;
-        const fresh = !before[way];
-        if (fresh) setLessons({ [way]: true });
+        set({ dictated: true });
         // Slow still counts; Try it suggests a faster model.
         if (isTooSlow(payload.audio_seconds, payload.wait_seconds))
           setSlowWait(payload.wait_seconds);
-        if (!fresh) {
-          setResult({ kind: "none" });
-          return;
-        }
-        // The finale does its own high five, so no fives++ here.
-        if (!WAYS.some((w) => w !== way && !before[w])) {
-          setResult({ kind: "finale" });
-          return;
-        }
-        setFives((n) => n + 1);
-        setResult({ kind: "done", way });
-        resultTimer.current = setTimeout(
-          () => setResult({ kind: "none" }),
-          ADVANCE_MS,
-        );
+        setResult({ kind: "done" });
       };
       // If the wait message is up, keep it for WAIT_SHOWN_MS before settling.
       const shown =
@@ -230,7 +203,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
       offState.then((off) => off());
       offDone.then((off) => off());
     };
-  }, [setLessons, threshold]);
+  }, [set, threshold]);
 
   // Refocus the note after a shortcut change so the next take lands there.
   const capture = useShortcutCapture("transcribe", os, {
@@ -241,8 +214,6 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
 
   return {
     shortcut,
-    lessons,
-    todo,
     take,
     phase,
     waiting,
@@ -250,9 +221,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
     result,
     dismiss: () => setResult({ kind: "none" }),
     slowWait,
-    fives,
     capture,
-    slap: () => setFives((n) => n + 1),
     field,
   };
 };

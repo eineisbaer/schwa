@@ -1,0 +1,100 @@
+{
+  "settings": {
+    "place": {
+      "general": "General",
+      "done": "Done",
+      "theme": "Appearance",
+      "themes": {
+        "system": "Like the Mac",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "model": "Model",
+      "dictationModel": "Model for dictation",
+      "ownModel": "Recordings ask for their own model.",
+      "getModel": "Get a model",
+      "graded": "The grades are for your languages."
+    }
+  },
+  "pages": {
+    "moreInfo": "Explanation",
+    "choose": "Choose",
+    "notAvailable": "Not available",
+    "useValue": "Use “{{value}}”",
+    "changeShortcut": "{{name}}: {{keys}}. Change",
+    "groups": {
+      "microphone": "Microphone",
+      "recordings": "Recordings"
+    },
+    "modules": {
+      "checking": "Checking",
+      "checkFailed": "The check did not work.",
+      "checkAgain": "Check again",
+      "on": "On",
+      "off": "Off",
+      "links": {
+        "name": "Load links",
+        "about": "Fetches the audio behind a link so you can transcribe it.",
+        "ready": "Ready, keeps itself up to date (yt-dlp {{version}})",
+        "later": "A helper program is fetched with the first link (56 MB)."
+      },
+      "formats": {
+        "name": "More formats",
+        "about": "Also reads avi and wma files.",
+        "ready": "Ready",
+        "missing": "This needs the program ffmpeg. Or save the file as mp3 or mp4.",
+        "get": "Get ffmpeg"
+      },
+      "ai": {
+        "name": "AI post-processing",
+        "about": "Revises a dictation with a language model of your choice."
+      },
+      "detector": {
+        "name": "Language detection up front",
+        "about": "Detects the spoken language for models that cannot do it themselves.",
+        "ready": "Downloaded"
+      },
+      "notDownloaded": "Not downloaded, {{size}}",
+      "downloading": "Downloading, {{percent}} %",
+      "download": "Download",
+      "cancel": "Cancel",
+      "speakers": {
+        "name": "Separate speakers",
+        "about": "Notes who is talking in a conversation, for up to eight voices. You name them in the text.",
+        "auto": "Separates every new file and link",
+        "off": "Downloaded. Separates only when you choose it for a recording.",
+        "autoLabel": "Separate speakers automatically",
+        "deleteModel": "Delete model, {{size}}",
+        "delete": "Delete",
+        "confirmDelete": "Delete the model for separating speakers? Finished transcripts keep their speakers.",
+        "deleteFailed": "Could not delete the model"
+      }
+    },
+    "autoSave": {
+      "title": "Save transcripts",
+      "note": "Dictations are not saved here. Existing files are never overwritten.",
+      "enabled": "Save automatically",
+      "enabledNote": "Saves every finished transcript of a file or a link.",
+      "folder": "Folder",
+      "defaultFolder": "Folder “Transcripts” on the desktop",
+      "choose": "Choose folder",
+      "reset": "Reset",
+      "formats": "Formats"
+    },
+    "recordings": {
+      "folder": "Recordings folder",
+      "folderNote": "The saved audio files.",
+      "open": "Open folder"
+    },
+    "about": {
+      "licences": "Licences",
+      "licencesNote": "Schwa and Handy are under the MIT licence, as is ggml. The Hanken Grotesk typeface is under the SIL Open Font License.",
+      "handy": "Based on",
+      "handyNote": "Built on Handy by CJ Pais.",
+      "handySource": "View Handy on GitHub",
+      "help": "Help",
+      "helpNote": "Questions and problems are collected on GitHub.",
+      "helpOpen": "Report a problem"
+    }
+  }
+}

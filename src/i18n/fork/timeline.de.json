@@ -1,0 +1,13 @@
+{
+  "timeline": {
+    "name": "Stelle in der Aufnahme",
+    "value": "{{time}} von {{total}}",
+    "valueVoice": "{{time}} von {{total}}, {{name}}",
+    "range": "{{from}} bis {{to}}",
+    "pause": "Pause",
+    "all": "Alles zeigen",
+    "closer": "Zeitleiste vergrößern",
+    "wider": "Zeitleiste verkleinern",
+    "shown": "Zu sehen: {{from}} bis {{to}}"
+  }
+}

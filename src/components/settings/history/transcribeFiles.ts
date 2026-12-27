@@ -1,8 +1,9 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
-import { notify } from "@/stores/noticeStore";
+import { notify, useNoticeStore } from "@/stores/noticeStore";
 import i18n from "@/i18n";
-import { commands } from "@/bindings";
+import { commands, type JobOptions } from "@/bindings";
+import { useAddStore } from "@/add/addStore";
 
 // What the file picker offers. Dropped files of any type are still tried.
 const MEDIA_EXTENSIONS = [
@@ -20,9 +21,30 @@ const MEDIA_EXTENSIONS = [
   "m4v",
   "mov",
   "webm",
+  "mkv",
+  "avi",
+  "wma",
 ];
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
+
+/** Lets someone pick files and asks how to write them. */
+export const askForFiles = async (): Promise<void> => {
+  const selected = await open({
+    multiple: true,
+    directory: false,
+    filters: [
+      {
+        name: i18n.t("settings.history.mediaFiles"),
+        extensions: MEDIA_EXTENSIONS,
+      },
+    ],
+  });
+  if (!selected) return;
+  useAddStore
+    .getState()
+    .ask({ files: Array.isArray(selected) ? selected : [selected] });
+};
 
 export interface FileRead {
   id: number;
@@ -38,8 +60,11 @@ export const useFileReadsStore = create<{ reads: FileRead[] }>()(() => ({
 let nextReadId = 0;
 
 // Adds each file to History and queues it to be transcribed. Resolves to
-// how many were added.
-export const transcribeFiles = async (paths: string[]): Promise<number> => {
+// the ids of the entries that were added.
+export const transcribeFiles = async (
+  paths: string[],
+  options: JobOptions,
+): Promise<number[]> => {
   const reads = paths.map((path) => ({
     id: nextReadId++,
     name: fileName(path),
@@ -48,43 +73,35 @@ export const transcribeFiles = async (paths: string[]): Promise<number> => {
   useFileReadsStore.setState((state) => ({
     reads: [...[...reads].reverse(), ...state.reads],
   }));
-  let added = 0;
+  const added: number[] = [];
   for (const [index, path] of paths.entries()) {
     // Its audio is read in full before it appears in History.
-    const result = await commands.transcribeFile(path).finally(() => {
+    const result = await commands.transcribeFile(path, options).finally(() => {
       useFileReadsStore.setState((state) => ({
         reads: state.reads.filter((read) => read.id !== reads[index].id),
       }));
     });
     if (result.status === "ok") {
-      added += 1;
+      added.push(result.data.id);
     } else {
       console.error(`Failed to transcribe ${path}:`, result.error);
       // Keyed by file, so each bad file keeps its own row.
+      const key = `file:${path}`;
+      const unreadable = result.error === "ffmpeg-missing";
       notify({
-        title: i18n.t("settings.history.fileUnsupported", {
-          name: fileName(path),
-        }),
-        key: `file:${path}`,
+        title: i18n.t("add.cantOpen", { name: fileName(path) }),
+        detail: unreadable ? i18n.t("add.format") : undefined,
+        key,
+        action: {
+          label: i18n.t(unreadable ? "add.otherFile" : "add.retry"),
+          onClick: () => {
+            useNoticeStore.getState().clearLocal(key);
+            if (unreadable) void askForFiles();
+            else useAddStore.getState().ask({ files: [path] });
+          },
+        },
       });
     }
   }
   return added;
-};
-
-// Asks for files to transcribe. Resolves to false if nothing was picked.
-export const pickAndTranscribeFiles = async (): Promise<boolean> => {
-  const selected = await open({
-    multiple: true,
-    directory: false,
-    filters: [
-      {
-        name: i18n.t("settings.history.mediaFiles"),
-        extensions: MEDIA_EXTENSIONS,
-      },
-    ],
-  });
-  if (!selected) return false;
-  await transcribeFiles(Array.isArray(selected) ? selected : [selected]);
-  return true;
 };

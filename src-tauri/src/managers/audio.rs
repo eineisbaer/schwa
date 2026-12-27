@@ -8,7 +8,7 @@ use crate::audio_toolkit::{
 };
 use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
-use crate::notices::NoticeCode;
+use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::settings::{get_settings, write_settings, AppSettings, VadBackend};
 use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
@@ -21,6 +21,9 @@ use tauri::{Emitter, Manager};
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
+/// A new entry is recorded under this binding, which no shortcut has.
+const ENTRY_BINDING: &str = "entry_recording";
+pub const ALREADY_RECORDING: &str = "Already recording";
 
 fn set_mute(mute: bool) {
     // Expected behavior:
@@ -512,13 +515,22 @@ fn microphone_config(
     }
 }
 
-fn open_microphone(config: RecorderConfig) -> Result<OpenMicrophone, handy_recorder::Error> {
+/// Told the flag of a microphone that just failed.
+type FailureHandler = Arc<dyn Fn(Arc<AtomicBool>) + Send + Sync>;
+
+fn open_microphone(
+    config: RecorderConfig,
+    on_failure: FailureHandler,
+) -> Result<OpenMicrophone, handy_recorder::Error> {
     let failed = Arc::new(AtomicBool::new(false));
     let recorder = Recorder::open_with_failure_handler(config, {
         let failed = Arc::clone(&failed);
         // handy-recorder logs the failure. The stream is rebuilt on the next
         // start; a recording in progress keeps the audio captured before it.
-        move |_| failed.store(true, Ordering::Release)
+        move |_| {
+            failed.store(true, Ordering::Release);
+            on_failure(Arc::clone(&failed));
+        }
     })?;
     Ok(OpenMicrophone { recorder, failed })
 }
@@ -530,24 +542,28 @@ fn open_microphone_on_channel(
     channel: Option<u16>,
     take_headset: bool,
     frames_per_chunk: usize,
+    on_failure: FailureHandler,
 ) -> Result<OpenMicrophone, handy_recorder::Error> {
-    match open_microphone(microphone_config(
-        device.clone(),
-        channel,
-        take_headset,
-        frames_per_chunk,
-    )) {
+    let config = microphone_config(device.clone(), channel, take_headset, frames_per_chunk);
+    match open_microphone(config, Arc::clone(&on_failure)) {
         Err(error) if error.kind() == ErrorKind::InvalidChannel => {
             warn!("{error}; averaging all input channels instead");
-            open_microphone(microphone_config(
-                device,
-                None,
-                take_headset,
-                frames_per_chunk,
-            ))
+            let config = microphone_config(device, None, take_headset, frames_per_chunk);
+            open_microphone(config, on_failure)
         }
         result => result,
     }
+}
+
+/// Whether the microphone that failed (`failed` is its flag) was recording a
+/// new entry. A microphone replaced since is not the entry's.
+fn cuts_entry_short(
+    state: &RecordingState,
+    open: Option<&Arc<AtomicBool>>,
+    failed: &Arc<AtomicBool>,
+) -> bool {
+    matches!(state, RecordingState::Recording { binding_id } if binding_id == ENTRY_BINDING)
+        && open.is_some_and(|open| Arc::ptr_eq(open, failed))
 }
 
 /* ──────────────────────────────────────────────────────────────── */
@@ -974,11 +990,13 @@ impl AudioRecordingManager {
         let channel = *self.selected_channel.lock().unwrap();
         let take_headset = self.airpods_mode.load(Ordering::Acquire);
         let open_started = Instant::now();
+        let on_failure = self.failure_handler();
         let microphone = match open_microphone_on_channel(
             resolution.device.clone(),
             channel,
             take_headset,
             frames_per_chunk,
+            Arc::clone(&on_failure),
         ) {
             Err(first_err) if resolution.from_cache => {
                 // The cached device ID may have gone stale (unplugged).
@@ -992,6 +1010,7 @@ impl AudioRecordingManager {
                     channel,
                     take_headset,
                     frames_per_chunk,
+                    on_failure,
                 )
             }
             result => result,
@@ -1018,6 +1037,33 @@ impl AudioRecordingManager {
             start_time.elapsed()
         );
         Ok(())
+    }
+
+    fn failure_handler(&self) -> FailureHandler {
+        let manager = self.clone();
+        Arc::new(move |failed| {
+            let manager = manager.clone();
+            // Off the recorder's thread, which a start may be waiting for.
+            std::thread::spawn(move || manager.report_lost_microphone(&failed));
+        })
+    }
+
+    /// Says at once that a new entry's recording has lost its microphone; the
+    /// window then ends it and keeps the sound.
+    fn report_lost_microphone(&self, failed: &Arc<AtomicBool>) {
+        {
+            let state = self.state.lock().unwrap();
+            let recorder = self.recorder.lock().unwrap();
+            let open = recorder.as_ref().map(|microphone| &microphone.failed);
+            if !cuts_entry_short(&state, open, failed) {
+                return;
+            }
+        }
+        notices::raise(
+            &self.app_handle,
+            Notice::new(NoticeCode::MicrophoneLost, NoticeSource::Recording),
+        );
+        crate::show_main_window(&self.app_handle);
     }
 
     pub fn stop_microphone_stream(&self) {
@@ -1127,13 +1173,13 @@ impl AudioRecordingManager {
     /// its active-set membership decided here, once.
     fn set_state(&self, guard: &mut RecordingState, new_state: RecordingState) {
         *guard = new_state;
-        self.recording_active.store(
-            matches!(
-                *guard,
-                RecordingState::Recording { .. } | RecordingState::Stopping
-            ),
-            Ordering::SeqCst,
-        );
+        let dictating = match &*guard {
+            RecordingState::Idle => false,
+            RecordingState::Recording { binding_id } => binding_id != ENTRY_BINDING,
+            // As it was while recording.
+            RecordingState::Stopping => return,
+        };
+        self.recording_active.store(dictating, Ordering::SeqCst);
     }
 
     pub fn try_start_recording(
@@ -1143,7 +1189,7 @@ impl AudioRecordingManager {
     ) -> Result<RecordingReadiness, anyhow::Error> {
         let mut state = self.state.lock().unwrap();
         if !matches!(*state, RecordingState::Idle) {
-            return Err(anyhow::anyhow!("Already recording"));
+            return Err(anyhow::anyhow!(ALREADY_RECORDING));
         }
 
         // Cancel any pending lazy close (no-op in always-on mode, where
@@ -1251,6 +1297,14 @@ impl AudioRecordingManager {
     }
 
     pub fn update_selected_device(&self) -> Result<(), anyhow::Error> {
+        // Restarting the capture would throw away a new entry's sound.
+        if matches!(&*self.state.lock().unwrap(), RecordingState::Recording { binding_id } if binding_id == ENTRY_BINDING)
+        {
+            return Err(anyhow::anyhow!(
+                "Cannot change the microphone while recording"
+            ));
+        }
+
         // Device settings changed; re-enumerate the device and restart capture.
         self.invalidate_device_cache();
         let was_open = *self.is_open.lock().unwrap();
@@ -1343,7 +1397,22 @@ impl AudioRecordingManager {
         self.cancel_generation.load(Ordering::Acquire) != generation
     }
 
+    /// Records a new entry's sound, with the silences: pauses belong to its
+    /// text. Dictation can't start meanwhile.
+    pub fn start_entry_recording(&self) -> Result<(), anyhow::Error> {
+        notices::clear(&self.app_handle, NoticeSource::Recording);
+        self.try_start_recording(ENTRY_BINDING, VadPolicy::Disabled)
+            .map(drop)
+    }
+
+    pub fn stop_entry_recording(&self) -> Option<Vec<f32>> {
+        self.stop_recording(ENTRY_BINDING, self.cancel_generation())
+    }
+
     pub fn stop_recording(&self, binding_id: &str, cancel_generation: u64) -> Option<Vec<f32>> {
+        // Cancelling is about dictation; a new entry is only thrown away by name.
+        let cancelled =
+            || binding_id != ENTRY_BINDING && self.was_cancelled_since(cancel_generation);
         self.invalidate_recording_readiness();
         let mut state = self.state.lock().unwrap();
 
@@ -1367,7 +1436,7 @@ impl AudioRecordingManager {
                     let started = Instant::now();
                     let buffer = Duration::from_millis(buffer_ms);
                     while started.elapsed() < buffer {
-                        if self.was_cancelled_since(cancel_generation) {
+                        if cancelled() {
                             debug!("Recording stop cancelled during extra buffer");
                             break;
                         }
@@ -1397,7 +1466,7 @@ impl AudioRecordingManager {
                     }
                 }
 
-                if self.was_cancelled_since(cancel_generation) {
+                if cancelled() {
                     debug!("Recording stop cancelled; discarding captured samples");
                     return None;
                 }
@@ -1416,6 +1485,7 @@ impl AudioRecordingManager {
             _ => None,
         }
     }
+    /// Whether a dictation is recording; a new entry's recording is not one.
     pub fn is_recording(&self) -> bool {
         // Lock-free: mirrors the `state` {Recording, Stopping} membership via
         // an atomic maintained by `set_state()`. Polled from the webview/main
@@ -1432,6 +1502,7 @@ impl AudioRecordingManager {
         let mut state = self.state.lock().unwrap();
 
         match *state {
+            RecordingState::Recording { ref binding_id } if binding_id == ENTRY_BINDING => {}
             RecordingState::Recording { .. } => {
                 self.set_state(&mut state, RecordingState::Idle);
                 drop(state);
@@ -1525,6 +1596,23 @@ mod tests {
         assert_eq!(second.channels, Channels::Only(1));
         assert_eq!(second.device.as_deref(), Some("id"));
         assert_eq!(second.frames_per_chunk, Some(256));
+    }
+
+    #[test]
+    fn only_the_open_microphone_of_a_new_entry_cuts_it_short() {
+        let open = Arc::new(AtomicBool::new(true));
+        let replaced = Arc::new(AtomicBool::new(true));
+        let recording = |id: &str| RecordingState::Recording {
+            binding_id: id.to_string(),
+        };
+        let entry = recording(ENTRY_BINDING);
+
+        assert!(cuts_entry_short(&entry, Some(&open), &open));
+        let dictation = recording("transcribe");
+        assert!(!cuts_entry_short(&dictation, Some(&open), &open));
+        assert!(!cuts_entry_short(&RecordingState::Idle, Some(&open), &open));
+        assert!(!cuts_entry_short(&entry, Some(&open), &replaced));
+        assert!(!cuts_entry_short(&entry, None, &open));
     }
 
     #[test]

@@ -90,9 +90,7 @@ export const CustomWords: React.FC<CustomWordsProps> = React.memo(
           </div>
         </SettingContainer>
         {customWords.length > 0 && (
-          <div
-            className={`px-4 p-2 ${grouped ? "" : "rounded-lg border border-line"} flex flex-wrap gap-1`}
-          >
+          <div className="flex flex-wrap gap-1 pb-2.5">
             {customWords.map((word) => (
               <Button
                 key={word}

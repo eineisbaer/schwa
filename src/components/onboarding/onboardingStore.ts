@@ -14,14 +14,14 @@ export type OnboardingStep =
   | "try"
   | "done";
 
-export const STEP_ORDER: OnboardingStep[] = [
-  "welcome",
-  "permissions",
-  "model",
-  "demo",
-  "try",
-  "done",
-];
+export const STEP_ORDER: OnboardingStep[] = ["welcome", "permissions", "try"];
+
+/**
+ * "model", "demo" and "done" are no longer steps: progress saved there goes on
+ * at the last one.
+ */
+export const normalizeStep = (step: OnboardingStep): OnboardingStep =>
+  step === "model" || step === "demo" || step === "done" ? "try" : step;
 
 /** What the flow remembers between screens, and across a relaunch. */
 interface Persisted {
@@ -29,19 +29,11 @@ interface Persisted {
   /** Spoken languages (codes), in the order they were picked. */
   languages: string[];
   script: ChineseScriptChoice;
-  /** The selected model (catalog id); null means the recommendation. */
-  modelId: string | null;
-  /** A model picked from the full list: it stays on Model as a fourth row. */
-  extraModelId: string | null;
   /** The model being downloaded, or already on disk (catalog id). */
   downloadId: string | null;
-  /** Back after the Accessibility relaunch: Permissions says so. */
-  welcomeBack: boolean;
-  /** Which ways of using the shortcut they've done for real (Try it). */
-  lessons: { hold: boolean; tap: boolean };
-  /** Set when All set's panel jumps back to a screen; continuing returns here. */
-  returnTo: OnboardingStep | null;
-  /** Start Handy at login: set on All set, saved when they finish. */
+  /** A dictation has arrived in the field. */
+  dictated: boolean;
+  /** Start at login: set on the last step, saved on finishing. */
   atLogin: boolean;
 }
 
@@ -52,7 +44,6 @@ interface OnboardingState extends Persisted {
   downloadFailed: boolean;
 
   set: (patch: Partial<Persisted & { downloadFailed: boolean }>) => void;
-  setLessons: (patch: Partial<{ hold: boolean; tap: boolean }>) => void;
   /** Start over (a new person, or a preview). */
   reset: (preview: boolean) => void;
 }
@@ -63,12 +54,8 @@ const fresh = (): Persisted => ({
   step: "welcome",
   languages: suggestedLanguages(),
   script: suggestedScript(),
-  modelId: null,
-  extraModelId: null,
   downloadId: null,
-  welcomeBack: false,
-  lessons: { hold: false, tap: false },
-  returnTo: null,
+  dictated: false,
   atLogin: true,
 });
 
@@ -92,26 +79,16 @@ const load = (): Persisted => {
     const isId = (v: unknown) => v === null || typeof v === "string";
     const isBool = (v: unknown) => typeof v === "boolean";
     return {
-      step: pick("step", (v) => STEP_ORDER.includes(v as OnboardingStep)),
+      step: normalizeStep(
+        pick("step", (v) =>
+          [...STEP_ORDER, "model", "demo", "done"].includes(v as string),
+        ),
+      ),
       languages: pick("languages", isStringList),
       script: pick("script", (v) => CHINESE_SCRIPTS.some((c) => c.id === v)),
-      modelId: pick("modelId", isId),
-      extraModelId: pick("extraModelId", isId),
       downloadId: pick("downloadId", isId),
-      welcomeBack: pick("welcomeBack", isBool),
-      returnTo: pick(
-        "returnTo",
-        (v) => v === null || STEP_ORDER.includes(v as OnboardingStep),
-      ),
       atLogin: pick("atLogin", isBool),
-      lessons: pick(
-        "lessons",
-        (v) =>
-          !!v &&
-          typeof v === "object" &&
-          isBool((v as Persisted["lessons"]).hold) &&
-          isBool((v as Persisted["lessons"]).tap),
-      ),
+      dictated: pick("dictated", isBool),
     };
   } catch {
     return base;
@@ -124,12 +101,8 @@ const save = (state: OnboardingState) => {
     step: state.step,
     languages: state.languages,
     script: state.script,
-    modelId: state.modelId,
-    extraModelId: state.extraModelId,
     downloadId: state.downloadId,
-    welcomeBack: state.welcomeBack,
-    lessons: state.lessons,
-    returnTo: state.returnTo,
+    dictated: state.dictated,
     atLogin: state.atLogin,
   };
   try {
@@ -156,10 +129,6 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
 
   set: (patch) => {
     set(patch);
-    save(get());
-  },
-  setLessons: (patch) => {
-    set({ lessons: { ...get().lessons, ...patch } });
     save(get());
   },
   reset: (preview) => {

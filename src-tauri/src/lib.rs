@@ -3,6 +3,7 @@ mod actions;
 mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
+mod auto_save;
 mod autostart;
 mod catalog;
 mod chinese_script;
@@ -10,6 +11,8 @@ pub mod cli;
 mod clipboard;
 mod commands;
 pub mod engine_supervisor;
+#[cfg(target_os = "macos")]
+mod frame_rate;
 mod helpers;
 mod input;
 mod language_detection;
@@ -20,19 +23,28 @@ mod memory;
 mod notices;
 mod overlay;
 mod paste_tx;
+mod pauses;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
+mod private_files;
+mod recording_protocol;
+mod review;
 mod secure_input;
 mod settings;
 mod shortcut;
 mod signal_handle;
+mod speakers;
 mod system_languages;
+mod transcript_cues;
+mod transcript_export;
+mod transcript_style;
 mod transcription_coordinator;
 mod transcription_hook;
 mod tray;
 mod tray_i18n;
 mod utils;
+mod verbatim;
 pub mod webkit_renderer;
 
 pub use cli::CliArgs;
@@ -48,6 +60,7 @@ pub use utils::{disable_gamescope_wsi_layer, gamescope_wsi_disabled_by_handy};
 use env_filter::Builder as EnvFilterBuilder;
 use managers::audio::AudioRecordingManager;
 use managers::history::HistoryManager;
+use managers::link_queue::{own_yt_dlp, LinkImportManager, LinkImportsChanged, YtDlpProgress};
 use managers::model::ModelManager;
 use managers::transcription::TranscriptionManager;
 use managers::transcription_jobs::TranscriptionJobManager;
@@ -57,7 +70,7 @@ use tauri::image::Image;
 pub use transcription_coordinator::TranscriptionCoordinator;
 
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Listener, Manager};
+use tauri::{AppHandle, Listener, Manager};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Builder as LogBuilder, RotationStrategy, Target, TargetKind};
 
@@ -134,6 +147,31 @@ fn show_main_window(app: &AppHandle) {
         "Main window not found. Webview labels: {:?}",
         webview_labels
     );
+}
+
+/// The default menu's Quit ends the process without telling the app, so Cmd+Q
+/// gets an item of our own.
+#[cfg(target_os = "macos")]
+fn replace_menu_quit(app: &AppHandle) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem};
+
+    let menu = Menu::default(app)?;
+    let items = menu.items()?;
+    let Some(app_menu) = items.first().and_then(|item| item.as_submenu()) else {
+        return Ok(());
+    };
+    let entries = app_menu.items()?;
+    let Some(quit) = entries
+        .last()
+        .and_then(|item| item.as_predefined_menuitem())
+    else {
+        return Ok(());
+    };
+    let own = MenuItem::with_id(app, "app-quit", quit.text()?, true, Some("Cmd+Q"))?;
+    app_menu.remove(quit)?;
+    app_menu.append(&own)?;
+    app.set_menu(menu)?;
+    Ok(())
 }
 
 /// Choose the macOS activation policy the process *launches* with.
@@ -221,6 +259,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
+    app_handle.manage(Arc::new(
+        commands::entry_recording::EntryRecording::default(),
+    ));
+    app_handle.manage(Arc::new(
+        own_yt_dlp(app_handle).expect("Failed to find the app data folder"),
+    ));
+    app_handle.manage(LinkImportManager::new(app_handle));
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
@@ -298,13 +343,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "notice" => {
                 show_main_window(app);
             }
-            "check_updates" => {
-                let settings = settings::get_settings(app);
-                if settings::update_checks_effectively_enabled(&settings) {
-                    show_main_window(app);
-                    let _ = app.emit("check-for-updates", ());
-                }
-            }
             "copy_last_transcript" => {
                 tray::copy_last_transcript(app);
             }
@@ -328,7 +366,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 cancel_current_operation(app);
             }
             "quit" => {
-                app.exit(0);
+                commands::entry_recording::quit(app);
             }
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
@@ -396,18 +434,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Create the recording overlay window (hidden by default)
     utils::create_recording_overlay(app_handle);
-}
-
-#[tauri::command]
-#[specta::specta]
-fn trigger_update_check(app: AppHandle) -> Result<(), String> {
-    let settings = settings::get_settings(&app);
-    if !settings::update_checks_effectively_enabled(&settings) {
-        return Ok(());
-    }
-    app.emit("check-for-updates", ())
-        .map_err(|e| e.to_string())?;
-    Ok(())
 }
 
 /// Whether `--no-tray` was passed; the settings page then treats the tray as off.
@@ -538,6 +564,10 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
         return 0;
     };
 
+    if let Some(format) = args.format {
+        return print_file_job(app, args, &wav, format);
+    }
+
     // read_wav_samples reads 16-bit int samples and does no validation; the app
     // only ever saves 16 kHz mono 16-bit PCM, so reject anything else rather than
     // transcribe garbage / mis-time / mis-decode.
@@ -661,6 +691,114 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     0
 }
 
+/// Runs a file through the same steps as a file job and prints the export.
+fn print_file_job(
+    app: &AppHandle,
+    args: &CliArgs,
+    path: &std::path::Path,
+    format: transcript_export::ExportFormat,
+) -> i32 {
+    struct ToTheEnd;
+    impl managers::transcription::ChunkControl for ToTheEnd {
+        fn proceed(&self) -> bool {
+            true
+        }
+        fn progress(&self, _done: usize, _total: usize) {}
+    }
+
+    let samples = match managers::ffmpeg::decode(
+        path,
+        managers::ffmpeg::find_ffmpeg().as_deref(),
+        &std::env::temp_dir().join("schwa-headless"),
+        &std::sync::atomic::AtomicBool::new(false),
+    ) {
+        Ok(samples) => samples,
+        Err(e) => {
+            eprintln!("error: cannot read {}: {e}", path.display());
+            return 2;
+        }
+    };
+    let tm = app.state::<Arc<TranscriptionManager>>();
+    let model_id = args
+        .model
+        .clone()
+        .unwrap_or_else(|| get_settings(app).selected_model);
+    if let Err(e) = tm.load_model_with_device(&model_id, args.device_index) {
+        eprintln!("error: load_model('{model_id}') failed: {e}");
+        return 1;
+    }
+
+    let speaker_model = args.speakers.then(|| {
+        std::env::var_os("SCHWA_SPEAKER_MODEL")
+            .map(std::path::PathBuf::from)
+            .or_else(|| app.state::<Arc<ModelManager>>().speaker_model_path())
+    });
+    if let Some(None) = speaker_model {
+        eprintln!("error: the speaker model is not installed");
+        return 2;
+    }
+    let voices = args.speakers.then(|| samples.clone());
+
+    let mut transcription = match tm.transcribe_in_chunks(samples, &ToTheEnd) {
+        Ok(Some(transcription)) => transcription,
+        Ok(None) => return 1,
+        Err(e) => {
+            eprintln!("error: transcribe failed: {}", e);
+            return 1;
+        }
+    };
+    let title = path.file_stem().unwrap_or_default().to_string_lossy();
+    let source_name = path.file_name().map(|name| name.to_string_lossy());
+    let mut names = Vec::new();
+    // The cues last: they are only taken if there is something to separate.
+    if let (Some(Some(model)), Some(samples)) = (speaker_model, voices) {
+        if let Some(cues) = transcription.cues.take() {
+            let separated = speakers::separate(&model, &samples, &Default::default())
+                .map(|turns| speakers::assign(cues.clone(), &turns));
+            transcription.cues = Some(match separated {
+                Ok(Some((separated, count))) => {
+                    names = transcript_export::display_names(
+                        &vec![String::new(); count],
+                        &get_settings(app).app_language,
+                    );
+                    separated
+                }
+                Ok(None) => {
+                    eprintln!("fewer than two speakers found");
+                    cues
+                }
+                Err(e) => {
+                    eprintln!("error: could not separate the speakers: {e:#}");
+                    return 1;
+                }
+            });
+        }
+    }
+    let source = transcript_export::ExportSource {
+        title: &title,
+        source_name: source_name.as_deref(),
+        language: transcription
+            .language
+            .as_ref()
+            .and_then(|decision| decision.language.as_deref()),
+        text: &transcription.text,
+        cues: transcription.cues.as_ref(),
+        speakers: &names,
+        head: None,
+        app_language: &get_settings(app).app_language,
+    };
+    match transcript_export::render(&source, format) {
+        Ok(export) => {
+            print!("{export}");
+            0
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            1
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
     // Avoid ggml-metal residency-set teardown assertions when a native engine
@@ -680,6 +818,8 @@ pub fn run(cli_args: CliArgs) {
     // so per-dictation transient buffers are returned to the OS on free
     // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
     memory::init_allocator();
+
+    private_files::create_privately();
 
     // Detect portable mode before anything else
     portable::init();
@@ -744,7 +884,6 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_filler_word_removal_enabled_setting,
             shortcut::change_chinese_script_setting,
             shortcut::change_app_language_setting,
-            shortcut::change_update_checks_setting,
             shortcut::change_show_whats_new_on_update_setting,
             shortcut::change_whats_new_last_seen_version_setting,
             shortcut::change_keyboard_implementation_setting,
@@ -757,12 +896,10 @@ pub fn run(cli_args: CliArgs) {
             shortcut::handy_keys::stop_handy_keys_recording,
             secure_input::get_secure_input_status,
             secure_input::run_keyboard_diagnostic,
-            trigger_update_check,
             show_main_window_command,
             is_no_tray_flag_set,
             commands::cancel_operation,
             commands::is_portable,
-            commands::is_update_checks_locked,
             commands::get_app_dir_path,
             commands::get_app_settings,
             commands::get_default_settings,
@@ -811,13 +948,46 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription::get_model_load_status,
             commands::transcription::get_language_status,
             commands::transcription::unload_model_manually,
+            commands::speakers::change_separate_speakers_setting,
+            commands::speakers::separate_speakers,
+            commands::speakers::rename_speaker,
+            commands::speakers::get_speaker_model,
+            commands::speakers::download_speaker_model,
+            commands::speakers::delete_speaker_model,
             commands::history::get_history_entries,
+            commands::history::get_history_cues,
+            commands::transcripts::get_previous_cues,
+            commands::transcripts::restore_previous_text,
+            commands::transcripts::save_history_cues,
+            commands::transcripts::save_history_text,
+            commands::transcripts::rename_history_entry,
+            commands::transcripts::save_document_head,
+            commands::transcripts::measure_pauses,
+            commands::transcripts::get_review,
+            commands::transcripts::save_review_decisions,
+            commands::transcripts::search_transcripts,
+            commands::transcripts::change_transcript_style_setting,
             commands::history::toggle_history_entry_saved,
-            commands::history::get_audio_file_path,
             commands::history::delete_history_entry,
+            commands::history::delete_history_audio,
+            commands::history::get_recordings_size,
             commands::history::retry_history_entry_transcription,
             commands::history::cancel_history_entry_transcription,
+            commands::export::export_history_entry,
+            commands::export::export_history_audio,
+            commands::export::reveal_saved_transcript,
+            commands::export::change_auto_save_setting,
+            commands::links::check_link,
+            commands::links::import_links,
+            commands::links::get_link_imports,
+            commands::links::cancel_link_import,
+            commands::links::retry_link_import,
+            commands::links::get_tool_status,
             commands::history::transcribe_file,
+            commands::entry_recording::start_entry_recording,
+            commands::entry_recording::stop_entry_recording,
+            commands::entry_recording::transcribe_entry_recording,
+            commands::entry_recording::discard_entry_recording,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
             helpers::clamshell::is_laptop,
@@ -827,6 +997,8 @@ pub fn run(cli_args: CliArgs) {
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,
+            LinkImportsChanged,
+            YtDlpProgress,
             managers::transcription_jobs::TranscriptionJob,
             managers::transcription::StreamTextEvent,
             managers::transcription::StreamPhaseEvent,
@@ -905,7 +1077,10 @@ pub fn run(cli_args: CliArgs) {
     #[cfg(target_os = "macos")]
     {
         builder = builder.plugin(tauri_nspanel::init());
+        builder = builder.plugin(frame_rate::init());
     }
+
+    builder = recording_protocol::register(builder);
 
     // Single-instance forwards CLI args to an already-running Handy and exits.
     // That would make the headless path
@@ -936,9 +1111,7 @@ pub fn run(cli_args: CliArgs) {
 
     #[allow(unused_mut)]
     let mut app = builder
-        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_os::init())
         .plugin(system_languages::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -968,13 +1141,24 @@ pub fn run(cli_args: CliArgs) {
             );
             #[cfg(target_os = "linux")]
             log::info!(
-                "Gamescope WSI layer policy: DISABLE_GAMESCOPE_WSI={:?} (set by Handy: {})",
+                "Gamescope WSI layer policy: DISABLE_GAMESCOPE_WSI={:?} (set by Schwa: {})",
                 std::env::var_os("DISABLE_GAMESCOPE_WSI"),
                 utils::gamescope_wsi_disabled_by_handy(),
             );
             system_languages::log_system_languages();
 
             specta_builder.mount_events(app);
+
+            // Older versions left their files readable for other accounts.
+            for dir in [
+                portable::app_data_dir(app.handle()),
+                portable::app_log_dir(app.handle()),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                private_files::restrict(&dir);
+            }
 
             // Headless one-shot path (`--transcribe-file` / `--list-devices` /
             // `--list-models`): initialize only what transcription needs — the
@@ -1020,9 +1204,9 @@ pub fn run(cli_args: CliArgs) {
             // for portable mode (redirects WebView2 cache to portable Data dir)
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
-                    .title("Handy")
+                    .title("Schwa")
                     .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
-                    .min_inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
+                    .min_inner_size(utils::MAIN_WINDOW_MIN_SIZE.0, utils::MAIN_WINDOW_MIN_SIZE.1)
                     .resizable(true)
                     .maximizable(true)
                     .visible(false);
@@ -1045,9 +1229,12 @@ pub fn run(cli_args: CliArgs) {
                 let bar = utils::measure_title_bar(&main_window);
                 if bar > 0.0 {
                     let (width, height) = utils::MAIN_WINDOW_SIZE;
-                    let size = tauri::LogicalSize::new(width, height + bar);
-                    let _ = main_window.set_min_size(Some(size));
-                    let _ = main_window.set_size(size);
+                    let (min_width, min_height) = utils::MAIN_WINDOW_MIN_SIZE;
+                    let _ = main_window.set_min_size(Some(tauri::LogicalSize::new(
+                        min_width,
+                        min_height + bar,
+                    )));
+                    let _ = main_window.set_size(tauri::LogicalSize::new(width, height + bar));
                     let _ = main_window.center();
                 }
             }
@@ -1074,6 +1261,11 @@ pub fn run(cli_args: CliArgs) {
                         log::warn!("Failed to disable WebView2 browser accelerators: {error}");
                     }
                 });
+            }
+
+            #[cfg(target_os = "macos")]
+            if let Err(e) = replace_menu_quit(app.handle()) {
+                log::error!("Failed to replace the Quit menu item: {e}");
             }
 
             let mut settings = get_settings(app.handle());
@@ -1162,7 +1354,8 @@ pub fn run(cli_args: CliArgs) {
                 // Windows/Linux without a tray: nowhere to live, so closing quits.
                 #[cfg(not(target_os = "macos"))]
                 if !tray_enabled && window.label() == "main" {
-                    window.app_handle().exit(0);
+                    api.prevent_close();
+                    commands::entry_recording::quit(window.app_handle());
                     return;
                 }
 
@@ -1186,6 +1379,11 @@ pub fn run(cli_args: CliArgs) {
                 utils::refresh_tray_icon(window.app_handle());
             }
             _ => {}
+        })
+        .on_menu_event(|app, event| {
+            if event.id == "app-quit" {
+                commands::entry_recording::quit(app);
+            }
         })
         .invoke_handler(invoke_handler)
         .build(tauri::generate_context!())
@@ -1219,6 +1417,13 @@ pub fn run(cli_args: CliArgs) {
         // worker process, which exits by itself as soon as this process's end
         // of its stdin closes, even if it is hung. Waiting on an unload here
         // could block quitting behind a hung model load.
+        tauri::RunEvent::Exit => {
+            // `yt-dlp` and `ffmpeg` would outlive the app otherwise.
+            managers::ffmpeg::shutdown(std::time::Duration::from_secs(3));
+            if let Some(links) = app.try_state::<Arc<LinkImportManager>>() {
+                links.shutdown();
+            }
+        }
         _ => {}
     });
 }

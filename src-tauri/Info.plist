@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Request microphone access to transcribe audio locally</string>
+  <string>Schwa uses the microphone to turn what you say into text, on this Mac.</string>
 </dict>
 </plist>

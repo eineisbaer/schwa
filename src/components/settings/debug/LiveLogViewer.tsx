@@ -32,18 +32,18 @@ const LEVEL_META: Record<
 > = {
   1: {
     tag: "TRACE",
-    tagClass: "text-ink-3",
-    msgClass: "text-ink-3",
+    tagClass: "text-muted",
+    msgClass: "text-muted",
   },
   2: {
     tag: "DEBUG",
-    tagClass: "text-ink-2",
-    msgClass: "text-text",
+    tagClass: "text-quiet",
+    msgClass: "text-print",
   },
   3: {
     tag: "INFO",
-    tagClass: "text-moss",
-    msgClass: "text-text",
+    tagClass: "text-print",
+    msgClass: "text-print",
   },
   4: {
     tag: "WARN",
@@ -59,8 +59,8 @@ const LEVEL_META: Record<
 
 const UNKNOWN_META = {
   tag: "LOG",
-  tagClass: "text-ink-3",
-  msgClass: "text-text",
+  tagClass: "text-muted",
+  msgClass: "text-print",
 };
 
 const metaFor = (level: number) => LEVEL_META[level] ?? UNKNOWN_META;
@@ -177,10 +177,10 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
       layout="stacked"
     >
       <div className="flex items-center justify-between mb-2 gap-2">
-        <div className="flex items-center gap-2 text-xs text-ink-3 min-w-0">
+        <div className="flex items-center gap-2 text-[13px] text-muted min-w-0">
           <span
             className={`inline-block w-2 h-2 rounded-full shrink-0 ${
-              paused ? "bg-ink-3" : "bg-moss animate-pulse"
+              paused ? "bg-muted" : "bg-lamp"
             }`}
           />
           <span className="shrink-0">
@@ -225,10 +225,10 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="h-72 overflow-y-auto rounded-lg border border-line bg-[var(--color-log-surface)] p-3 font-mono text-xs leading-relaxed select-text"
+        className="h-72 overflow-y-auto rounded-control bg-fill p-3 font-mono text-[12px] leading-relaxed select-text"
       >
         {logs.length === 0 ? (
-          <div className="text-ink-3 select-none">
+          <div className="text-muted select-none">
             {t("settings.debug.liveLogs.empty")}
           </div>
         ) : (
@@ -236,7 +236,7 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
             const meta = metaFor(line.level);
             return (
               <div key={line.id} className="flex gap-2">
-                <span className="text-ink-3 shrink-0 select-none tabular-nums">
+                <span className="text-muted shrink-0 select-none tabular-nums">
                   {line.time}
                 </span>
                 <span

@@ -1,7 +1,8 @@
 use crate::managers::{
     history::{HistoryEntry, HistoryManager, PaginatedHistory},
-    transcription_jobs::TranscriptionJobManager,
+    transcription_jobs::{JobOptions, TranscriptionJobManager},
 };
+use crate::transcript_cues::Cues;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -20,6 +21,17 @@ pub async fn get_history_entries(
         .map_err(|e| e.to_string())
 }
 
+/// The timings of an entry's transcript, loaded on demand; `null` if it has
+/// none.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_history_cues(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    id: i64,
+) -> Result<Option<Cues>, String> {
+    history_manager.get_cues(id).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn toggle_history_entry_saved(
@@ -31,19 +43,6 @@ pub async fn toggle_history_entry_saved(
         .toggle_saved_status(id)
         .await
         .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn get_audio_file_path(
-    _app: AppHandle,
-    history_manager: State<'_, Arc<HistoryManager>>,
-    file_name: String,
-) -> Result<String, String> {
-    let path = history_manager.get_audio_file_path(&file_name);
-    path.to_str()
-        .ok_or_else(|| "Invalid file path".to_string())
-        .map(|s| s.to_string())
 }
 
 #[tauri::command]
@@ -61,12 +60,40 @@ pub async fn delete_history_entry(
         .map_err(|e| e.to_string())
 }
 
-/// Queues the entry to be transcribed again with the current model. Its
+/// Deletes the recording of an entry and keeps its text.
+#[tauri::command]
+#[specta::specta]
+pub async fn delete_history_audio(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    id: i64,
+) -> Result<(), String> {
+    jobs.cancel(id);
+    history_manager
+        .delete_audio(id)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Bytes that all recordings take up.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_recordings_size(
+    history_manager: State<'_, Arc<HistoryManager>>,
+) -> Result<u64, String> {
+    history_manager.recordings_size().map_err(|e| e.to_string())
+}
+
+/// Queues the entry to be transcribed again and keeps its old text. Its
 /// progress and outcome arrive as `TranscriptionJob` events.
 #[tauri::command]
 #[specta::specta]
-pub fn retry_history_entry_transcription(jobs: State<'_, Arc<TranscriptionJobManager>>, id: i64) {
-    jobs.retry(id);
+pub fn retry_history_entry_transcription(
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    id: i64,
+    options: JobOptions,
+) {
+    jobs.retry(id, options);
 }
 
 /// Stops the entry's background transcription: a queued one is dropped, a
@@ -85,9 +112,10 @@ pub fn cancel_history_entry_transcription(jobs: State<'_, Arc<TranscriptionJobMa
 pub async fn transcribe_file(
     jobs: State<'_, Arc<TranscriptionJobManager>>,
     path: String,
+    options: JobOptions,
 ) -> Result<HistoryEntry, String> {
     let jobs = Arc::clone(&jobs);
-    tauri::async_runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
+    tauri::async_runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path), options))
         .await
         .map_err(|e| format!("Failed to read the file: {}", e))?
         .map_err(|e| e.to_string())

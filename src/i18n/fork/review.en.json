@@ -1,0 +1,60 @@
+{
+  "review": {
+    "button": "Go through",
+    "buttonHelp": "Hear the places you may want to mark",
+    "noAudio": "Going through needs the sound, and it has been deleted.",
+    "label": "Going through places",
+    "progress": "{{at}} of {{total}}",
+    "close": "Stop",
+    "question": {
+      "name": "Is “{{name}}” a name?",
+      "drawn": "Was “{{word}}” drawn out?",
+      "unclear": "Is something unintelligible here?",
+      "laughter": "Did someone laugh here?",
+      "sigh": "Did someone sigh here?",
+      "cough": "Did someone cough here?",
+      "sneeze": "Did someone sneeze here?",
+      "crying": "Did someone cry here?",
+      "door_bell": "Did the door bell ring here?",
+      "knock": "Was there a knock here?",
+      "telephone": "Did a telephone ring here?",
+      "applause": "Was there applause here?"
+    },
+    "notes": {
+      "drawn": "drawn out",
+      "unclear": "inaudible",
+      "laughter": "laughs",
+      "sigh": "sighs",
+      "cough": "coughs",
+      "sneeze": "sneezes",
+      "crying": "cries",
+      "door_bell": "door bell in the background",
+      "knock": "knocking in the background",
+      "telephone": "telephone ringing in the background",
+      "applause": "applause"
+    },
+    "nameHelp": "Yes marks the name. It stays in the text.",
+    "noteLabel": "Note in the text",
+    "noteHelp": "You can type over it.",
+    "more_one": "also in {{count}} other place",
+    "more_other": "also in {{count}} other places",
+    "placesHelp": "Without a tick the place is not marked.",
+    "mark": "Mark as a name at {{time}}",
+    "playPlace": "Hear the place at {{time}}",
+    "again": "Again",
+    "slow": "Slowly",
+    "later": "Later",
+    "reject": "No",
+    "accept": "Yes",
+    "keys": {
+      "space": "Space",
+      "slow": "⇧ Space"
+    },
+    "done": "You have been through everything.",
+    "summary": "Accepted: {{accepted}} · Rejected: {{rejected}} · Open: {{later}}",
+    "finish": "Close",
+    "open_one": "{{count}} possible name has not been checked yet.",
+    "open_other": "{{count}} possible names have not been checked yet.",
+    "openLink": "Go through now"
+  }
+}

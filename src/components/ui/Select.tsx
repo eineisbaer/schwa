@@ -39,79 +39,60 @@ type NonCreatableProps = {
 
 export type SelectProps = BaseProps & (CreatableProps | NonCreatableProps);
 
-const baseBackground = "var(--color-wash)";
-const hoverBackground =
-  "color-mix(in srgb, var(--color-logo-primary) 10%, transparent)";
-const focusBackground =
-  "color-mix(in srgb, var(--color-logo-primary) 20%, transparent)";
-const neutralBorder = "var(--color-line-strong)";
-
 const selectStyles: StylesConfig<SelectOption, false> = {
   control: (base, state) => ({
     ...base,
-    minHeight: 40,
-    borderRadius: 6,
-    borderColor: state.isFocused ? "var(--color-logo-primary)" : neutralBorder,
-    boxShadow: state.isFocused ? "0 0 0 1px var(--color-logo-primary)" : "none",
-    backgroundColor: state.isFocused ? focusBackground : baseBackground,
-    fontSize: "0.875rem",
-    color: "var(--color-text)",
-    transition: "all 150ms ease",
-    ":hover": {
-      borderColor: "var(--color-logo-primary)",
-      backgroundColor: hoverBackground,
-    },
+    minHeight: 32,
+    borderRadius: 7,
+    borderColor: state.isFocused ? "var(--color-accent)" : "var(--color-line)",
+    boxShadow: "none",
+    backgroundColor: "var(--color-ground)",
+    fontSize: 13,
+    ":hover": { borderColor: "var(--color-edge)" },
   }),
-  valueContainer: (base) => ({
-    ...base,
-    paddingInline: 10,
-    paddingBlock: 6,
-  }),
+  valueContainer: (base) => ({ ...base, paddingInline: 10, paddingBlock: 0 }),
   input: (base) => ({
     ...base,
-    color: "var(--color-text)",
+    margin: 0,
+    paddingBlock: 0,
+    color: "var(--color-print)",
   }),
-  singleValue: (base) => ({
+  singleValue: (base) => ({ ...base, color: "var(--color-print)" }),
+  indicatorSeparator: () => ({ display: "none" }),
+  dropdownIndicator: (base) => ({
     ...base,
-    color: "var(--color-text)",
-  }),
-  dropdownIndicator: (base, state) => ({
-    ...base,
-    color: state.isFocused ? "var(--color-logo-primary)" : "var(--color-ink-3)",
-    ":hover": {
-      color: "var(--color-logo-primary)",
-    },
+    padding: 6,
+    color: "var(--color-quiet)",
+    ":hover": { color: "var(--color-print)" },
   }),
   clearIndicator: (base) => ({
     ...base,
-    color: "var(--color-ink-3)",
-    ":hover": {
-      color: "var(--color-logo-primary)",
-    },
+    padding: 6,
+    color: "var(--color-quiet)",
+    ":hover": { color: "var(--color-print)" },
   }),
-  menu: (provided) => ({
-    ...provided,
+  menu: (base) => ({
+    ...base,
     zIndex: 30,
-    backgroundColor: "var(--color-background)",
-    color: "var(--color-text)",
+    borderRadius: 11,
+    backgroundColor: "var(--color-ground)",
     border: "1px solid var(--color-line)",
-    boxShadow: "0 10px 30px rgba(15, 15, 15, 0.2)",
+    boxShadow: "0 10px 34px rgb(0 0 0 / 0.2)",
+    fontSize: 13,
   }),
+  menuList: (base) => ({ ...base, padding: 6 }),
   option: (base, state) => ({
     ...base,
+    borderRadius: 5,
     backgroundColor: state.isSelected
-      ? focusBackground
+      ? "var(--color-accent-wash)"
       : state.isFocused
-        ? hoverBackground
+        ? "var(--color-fill)"
         : "transparent",
-    color: "var(--color-text)",
-    cursor: state.isDisabled ? "not-allowed" : base.cursor,
-    opacity: state.isDisabled ? 0.5 : 1,
+    color: state.isDisabled ? "var(--color-quiet)" : "var(--color-print)",
+    cursor: state.isDisabled ? "default" : "pointer",
   }),
-  placeholder: (base) => ({
-    ...base,
-    color: "var(--color-ink-3)",
-  }),
+  placeholder: (base) => ({ ...base, color: "var(--color-quiet)" }),
 };
 
 export const Select: React.FC<SelectProps> = React.memo(

@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { CapturedKeys, Keycaps } from "../shared/Keycaps";
 import { formatKeyCombination } from "../../lib/utils/keyboard";
 import { ResetButton } from "../ui/ResetButton";
 import { SettingContainer } from "../ui/SettingContainer";
@@ -47,7 +48,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         descriptionMode={descriptionMode}
         grouped={grouped}
       >
-        <div className="text-sm text-ink-3">
+        <div className="text-quiet">
           {t("settings.general.shortcut.loading")}
         </div>
       </SettingContainer>
@@ -63,9 +64,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         descriptionMode={descriptionMode}
         grouped={grouped}
       >
-        <div className="text-sm text-ink-3">
-          {t("settings.general.shortcut.none")}
-        </div>
+        <div className="text-quiet">{t("settings.general.shortcut.none")}</div>
       </SettingContainer>
     );
   }
@@ -79,9 +78,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         descriptionMode={descriptionMode}
         grouped={grouped}
       >
-        <div className="text-sm text-ink-3">
-          {t("settings.general.shortcut.none")}
-        </div>
+        <div className="text-quiet">{t("settings.general.shortcut.none")}</div>
       </SettingContainer>
     );
   }
@@ -96,6 +93,46 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
     binding.description,
   );
 
+  const keys = (
+    <div
+      className="flex items-center gap-2"
+      ref={shortcutRef}
+      // Keys belong to the capture now, Escape included.
+      data-capturing={capturing || undefined}
+    >
+      {capturing ? (
+        <CapturedKeys
+          partial={partial ?? ""}
+          osType={osType}
+          slotLabel={t("settings.general.shortcut.pressKeys")}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={start}
+          disabled={disabled}
+          aria-label={t("pages.changeShortcut", {
+            name: translatedName,
+            keys: formatKeyCombination(binding.current_binding, osType),
+          })}
+          className="group/keycaps cursor-pointer rounded-control disabled:cursor-default"
+        >
+          <Keycaps
+            binding={binding.current_binding}
+            osType={osType}
+            size="sm"
+            lift
+          />
+        </button>
+      )}
+      <ResetButton
+        ariaLabel={t("common.resetSetting", { setting: translatedName })}
+        onClick={() => resetBinding(shortcutId)}
+        disabled={isUpdating(`binding_${shortcutId}`)}
+      />
+    </div>
+  );
+
   return (
     <SettingContainer
       title={translatedName}
@@ -105,30 +142,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
       disabled={disabled}
       layout="horizontal"
     >
-      <div className="flex items-center space-x-1">
-        {capturing ? (
-          <div
-            ref={shortcutRef}
-            className="px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md"
-          >
-            {partial
-              ? formatKeyCombination(partial, osType)
-              : t("settings.general.shortcut.pressKeys")}
-          </div>
-        ) : (
-          <div
-            className="px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary"
-            onClick={start}
-          >
-            {formatKeyCombination(binding.current_binding, osType)}
-          </div>
-        )}
-        <ResetButton
-          ariaLabel={t("common.resetSetting", { setting: translatedName })}
-          onClick={() => resetBinding(shortcutId)}
-          disabled={isUpdating(`binding_${shortcutId}`)}
-        />
-      </div>
+      {keys}
     </SettingContainer>
   );
 };

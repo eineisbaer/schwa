@@ -1,0 +1,32 @@
+{
+  "speakers": {
+    "separate": "Sprecher trennen",
+    "separating": "Sprecher werden getrennt …",
+    "count_one": "{{count}} Sprecher",
+    "count_other": "{{count}} Sprecher",
+    "list": "Sprecher",
+    "rename": "Namen ändern",
+    "nameOf": "Name für {{name}}",
+    "share": "{{percent}} der Redezeit",
+    "assign": "Anderen Sprecher wählen",
+    "thisPassage": "Diesen Absatz sagt eigentlich:",
+    "someoneNew": "Jemand anderes",
+    "sameAs": "{{name}} ist überall dieselbe Person wie:",
+    "merge": "Zusammenlegen mit …",
+    "mergeWith": "{{name}} zusammenlegen mit",
+    "merged": "Als {{name}} zusammengelegt",
+    "hint": "Gehört nur ein Absatz jemand anderem? Klick im Text auf den Pfeil neben dem Namen.",
+    "remove": "Sprecher wieder entfernen",
+    "removed": "Sprecher entfernt",
+    "undo": "Rückgängig",
+    "needsModel": "Zum Trennen lädt die App einmalig {{size}} herunter. Danach trennt sie von allein.",
+    "load": "Laden und trennen",
+    "loading": "Lädt, {{percent}} %",
+    "cancel": "Abbrechen",
+    "oneVoice": "Nur eine Stimme gefunden",
+    "busy": "Diese Aufnahme wird gerade bearbeitet",
+    "failed": "Die Sprecher ließen sich nicht trennen",
+    "retry": "Noch einmal",
+    "renameCode": "Tipp I ein, wenn diese Stimme die Fragen stellt"
+  }
+}

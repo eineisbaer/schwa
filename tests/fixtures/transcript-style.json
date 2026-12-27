@@ -1,0 +1,535 @@
+{
+  "about": "Read by the tests of the reader and of the exporter: both have to turn these cues into the same paragraphs.",
+  "cases": [
+    {
+      "name": "an interview",
+      "cues": {
+        "kind": "word",
+        "items": [
+          {
+            "start_ms": 0,
+            "end_ms": 300,
+            "text": "Also",
+            "speaker": 0
+          },
+          {
+            "start_ms": 350,
+            "end_ms": 700,
+            "text": "planen",
+            "speaker": 0
+          },
+          {
+            "start_ms": 750,
+            "end_ms": 900,
+            "text": "Sie",
+            "speaker": 0
+          },
+          {
+            "start_ms": 950,
+            "end_ms": 1900,
+            "text": "Entlassungen?",
+            "speaker": 0
+          },
+          {
+            "start_ms": 4000,
+            "end_ms": 4400,
+            "text": "Ähm,",
+            "speaker": 1,
+            "mark": "filler"
+          },
+          {
+            "start_ms": 7400,
+            "end_ms": 7800,
+            "text": "nein.",
+            "speaker": 1
+          },
+          {
+            "start_ms": 8900,
+            "end_ms": 9100,
+            "text": "Wir",
+            "speaker": 1,
+            "mark": "repeat"
+          },
+          {
+            "start_ms": 9150,
+            "end_ms": 9350,
+            "text": "wir",
+            "speaker": 1
+          },
+          {
+            "start_ms": 9400,
+            "end_ms": 9600,
+            "text": "haben",
+            "speaker": 1
+          },
+          {
+            "start_ms": 9650,
+            "end_ms": 9800,
+            "text": "uns",
+            "speaker": 1
+          },
+          {
+            "start_ms": 9850,
+            "end_ms": 10050,
+            "text": "aber",
+            "speaker": 1
+          },
+          {
+            "start_ms": 10100,
+            "end_ms": 10350,
+            "text": "Sor-",
+            "speaker": 1,
+            "mark": "broken"
+          },
+          {
+            "start_ms": 10500,
+            "end_ms": 11000,
+            "text": "Gedanken",
+            "speaker": 1
+          },
+          {
+            "start_ms": 11050,
+            "end_ms": 11600,
+            "text": "gemacht.",
+            "speaker": 1
+          },
+          {
+            "start_ms": 19700,
+            "end_ms": 19900,
+            "text": "Das",
+            "speaker": 1
+          },
+          {
+            "start_ms": 19950,
+            "end_ms": 20200,
+            "text": "war",
+            "speaker": 1
+          },
+          {
+            "start_ms": 23300,
+            "end_ms": 23800,
+            "text": "alles.",
+            "speaker": 1
+          }
+        ],
+        "pauses": [
+          {
+            "start_ms": 1900,
+            "end_ms": 4000
+          },
+          {
+            "start_ms": 4400,
+            "end_ms": 7400
+          },
+          {
+            "start_ms": 7800,
+            "end_ms": 8900
+          },
+          {
+            "start_ms": 12500,
+            "end_ms": 19700
+          },
+          {
+            "start_ms": 20200,
+            "end_ms": 23300
+          }
+        ],
+        "notes": [
+          {
+            "at_ms": 11700,
+            "text": "lacht"
+          }
+        ]
+      },
+      "verbatim": [
+        {
+          "speaker": 0,
+          "text": "Also planen Sie Entlassungen? (..)",
+          "time_mark": "#00:00:01-9#"
+        },
+        {
+          "speaker": 1,
+          "text": "Ähm, (...) nein. (.) Wir wir haben uns aber Sor/ Gedanken gemacht. (lacht) (7)",
+          "time_mark": "#00:00:11-6#"
+        },
+        {
+          "speaker": 1,
+          "text": "Das war (...) alles.",
+          "time_mark": "#00:00:23-8#"
+        }
+      ],
+      "smooth": [
+        {
+          "speaker": 0,
+          "text": "Also planen Sie Entlassungen?",
+          "time_mark": "#00:00:01-9#"
+        },
+        {
+          "speaker": 1,
+          "text": "Nein. Wir haben uns aber Gedanken gemacht. (lacht)",
+          "time_mark": "#00:00:11-6#"
+        },
+        {
+          "speaker": 1,
+          "text": "Das war (...) alles.",
+          "time_mark": "#00:00:23-8#"
+        }
+      ],
+      "uni": [
+        {
+          "speaker": 0,
+          "text": "Also planen Sie Entlassungen? --",
+          "time_mark": "#00:00:01#"
+        },
+        {
+          "speaker": 1,
+          "text": "Ähm, --- nein. - Wir wir haben uns aber Sor- Gedanken gemacht. (lacht) -------",
+          "time_mark": "#00:00:11#"
+        },
+        {
+          "speaker": 1,
+          "text": "Das war --- alles.",
+          "time_mark": "#00:00:23#"
+        }
+      ]
+    },
+    {
+      "name": "a dropped word leaves its full stop",
+      "cues": {
+        "kind": "word",
+        "items": [
+          {
+            "start_ms": 0,
+            "end_ms": 200,
+            "text": "Das"
+          },
+          {
+            "start_ms": 250,
+            "end_ms": 400,
+            "text": "war"
+          },
+          {
+            "start_ms": 450,
+            "end_ms": 700,
+            "text": "gut,"
+          },
+          {
+            "start_ms": 800,
+            "end_ms": 1000,
+            "text": "ähm.",
+            "mark": "filler"
+          },
+          {
+            "start_ms": 1200,
+            "end_ms": 1400,
+            "text": "Sehr,"
+          },
+          {
+            "start_ms": 1450,
+            "end_ms": 1600,
+            "text": "sehr"
+          },
+          {
+            "start_ms": 1650,
+            "end_ms": 1900,
+            "text": "gut."
+          }
+        ],
+        "pauses": [],
+        "notes": []
+      },
+      "verbatim": [
+        {
+          "speaker": null,
+          "text": "Das war gut, ähm. Sehr, sehr gut.",
+          "time_mark": "#00:00:01-9#"
+        }
+      ],
+      "smooth": [
+        {
+          "speaker": null,
+          "text": "Das war gut. Sehr, sehr gut.",
+          "time_mark": "#00:00:01-9#"
+        }
+      ],
+      "uni": [
+        {
+          "speaker": null,
+          "text": "Das war gut, ähm. Sehr, sehr gut.",
+          "time_mark": "#00:00:01#"
+        }
+      ]
+    },
+    {
+      "name": "a broken word takes its slash before the punctuation",
+      "cues": {
+        "kind": "word",
+        "items": [
+          { "start_ms": 0, "end_ms": 200, "text": "Die" },
+          { "start_ms": 250, "end_ms": 400, "text": "Sor-,", "mark": "broken" },
+          { "start_ms": 450, "end_ms": 700, "text": "die" },
+          { "start_ms": 800, "end_ms": 1000, "text": "Not—", "mark": "broken" },
+          { "start_ms": 1200, "end_ms": 1400, "text": "war" },
+          {
+            "start_ms": 1450,
+            "end_ms": 1600,
+            "text": "Haus‐;",
+            "mark": "broken"
+          },
+          { "start_ms": 1650, "end_ms": 1900, "text": "groß." }
+        ],
+        "pauses": [],
+        "notes": []
+      },
+      "verbatim": [
+        {
+          "speaker": null,
+          "text": "Die Sor/, die Not/ war Haus/; groß.",
+          "time_mark": "#00:00:01-9#"
+        }
+      ],
+      "smooth": [
+        {
+          "speaker": null,
+          "text": "Die die war groß.",
+          "time_mark": "#00:00:01-9#"
+        }
+      ],
+      "uni": [
+        {
+          "speaker": null,
+          "text": "Die Sor-, die Not— war Haus‐; groß.",
+          "time_mark": "#00:00:01#"
+        }
+      ]
+    },
+    {
+      "name": "a closing mark after the full stop still ends the sentence",
+      "cues": {
+        "kind": "word",
+        "items": [
+          { "start_ms": 0, "end_ms": 200, "text": "»Wir" },
+          { "start_ms": 250, "end_ms": 400, "text": "kommen.«" },
+          { "start_ms": 450, "end_ms": 700, "text": "Ähm", "mark": "filler" },
+          { "start_ms": 800, "end_ms": 1000, "text": "dann" },
+          { "start_ms": 1050, "end_ms": 1200, "text": "{so.}" },
+          { "start_ms": 1250, "end_ms": 1400, "text": "Und", "mark": "filler" },
+          { "start_ms": 1650, "end_ms": 1900, "text": "weg." }
+        ],
+        "pauses": [],
+        "notes": []
+      },
+      "verbatim": [
+        {
+          "speaker": null,
+          "text": "»Wir kommen.« Ähm dann {so.} Und weg.",
+          "time_mark": "#00:00:01-9#"
+        }
+      ],
+      "smooth": [
+        {
+          "speaker": null,
+          "text": "»Wir kommen.« Dann {so.} Weg.",
+          "time_mark": "#00:00:01-9#"
+        }
+      ],
+      "uni": [
+        {
+          "speaker": null,
+          "text": "»Wir kommen.« Ähm dann {so.} Und weg.",
+          "time_mark": "#00:00:01#"
+        }
+      ]
+    },
+    {
+      "name": "the marks of the Uni style",
+      "cues": {
+        "kind": "word",
+        "items": [
+          { "start_ms": 0, "end_ms": 300, "text": "Wie", "speaker": 0 },
+          { "start_ms": 350, "end_ms": 600, "text": "war", "speaker": 0 },
+          { "start_ms": 650, "end_ms": 900, "text": "das", "speaker": 0 },
+          { "start_ms": 950, "end_ms": 1100, "text": "mit", "speaker": 0 },
+          { "start_ms": 1150, "end_ms": 1500, "text": "@@ Hans", "speaker": 0 },
+          {
+            "start_ms": 1550,
+            "end_ms": 2000,
+            "text": "Brugger ##?",
+            "speaker": 0
+          },
+          { "start_ms": 2400, "end_ms": 2600, "text": "Er", "speaker": 1 },
+          { "start_ms": 2650, "end_ms": 2800, "text": "war", "speaker": 1 },
+          {
+            "start_ms": 2850,
+            "end_ms": 3300,
+            "text": "_wirk_lich",
+            "speaker": 1
+          },
+          { "start_ms": 3350, "end_ms": 3600, "text": "gut,", "speaker": 1 },
+          { "start_ms": 6700, "end_ms": 6900, "text": "bei", "speaker": 1 },
+          { "start_ms": 6950, "end_ms": 7300, "text": "uns.", "speaker": 1 },
+          { "start_ms": 7500, "end_ms": 7900, "text": "Mhm.", "speaker": 0 },
+          {
+            "start_ms": 9000,
+            "end_ms": 9300,
+            "text": "Ähm,",
+            "speaker": 1,
+            "mark": "filler"
+          },
+          { "start_ms": 9350, "end_ms": 9500, "text": "ich", "speaker": 1 },
+          { "start_ms": 9550, "end_ms": 9700, "text": "geh", "speaker": 1 },
+          { "start_ms": 9750, "end_ms": 10000, "text": "dann.", "speaker": 1 }
+        ],
+        "pauses": [
+          { "start_ms": 3700, "end_ms": 6500 },
+          { "start_ms": 7900, "end_ms": 9000 }
+        ],
+        "notes": [
+          { "at_ms": 3600, "text": "unverständlich" },
+          { "at_ms": 9700, "text": "kommt es?" }
+        ]
+      },
+      "verbatim": [
+        {
+          "speaker": 0,
+          "text": "Wie war das mit Hans Brugger?",
+          "time_mark": "#00:00:02-0#"
+        },
+        {
+          "speaker": 1,
+          "text": "Er war wirklich gut, (unverständlich) (...) bei uns.",
+          "time_mark": "#00:00:07-3#"
+        },
+        {
+          "speaker": 0,
+          "text": "Mhm. (.)",
+          "time_mark": "#00:00:07-9#"
+        },
+        {
+          "speaker": 1,
+          "text": "Ähm, ich geh (kommt es?) dann.",
+          "time_mark": "#00:00:10-0#"
+        }
+      ],
+      "smooth": [
+        {
+          "speaker": 0,
+          "text": "Wie war das mit Hans Brugger?",
+          "time_mark": "#00:00:02-0#"
+        },
+        {
+          "speaker": 1,
+          "text": "Er war wirklich gut, (unverständlich) (...) bei uns.",
+          "time_mark": "#00:00:07-3#"
+        },
+        {
+          "speaker": 0,
+          "text": "Mhm.",
+          "time_mark": "#00:00:07-9#"
+        },
+        {
+          "speaker": 1,
+          "text": "Ich geh (kommt es?) dann.",
+          "time_mark": "#00:00:10-0#"
+        }
+      ],
+      "uni": [
+        {
+          "speaker": 0,
+          "text": "Wie war das mit @@ Hans Brugger ##?",
+          "time_mark": "#00:00:02#"
+        },
+        {
+          "speaker": 1,
+          "text": "Er war _wirk_lich gut, ... bei uns.",
+          "time_mark": "#00:00:07#"
+        },
+        {
+          "speaker": 0,
+          "text": "//Mhm//. -",
+          "time_mark": "#00:00:07#"
+        },
+        {
+          "speaker": 1,
+          "text": "Ähm, ich geh (kommt es?) dann.",
+          "time_mark": "#00:00:10#"
+        }
+      ]
+    }
+  ],
+  "codes": [
+    {
+      "name": "who asks is I",
+      "names": ["", ""],
+      "said": [
+        [0, "Ja."],
+        [1, "Und?"],
+        [0, "Nein."]
+      ],
+      "codes": ["B", "I"]
+    },
+    {
+      "name": "on a tie the first to speak",
+      "names": ["", ""],
+      "said": [
+        [1, "Ja."],
+        [0, "Nein."]
+      ],
+      "codes": ["B", "I"]
+    },
+    {
+      "name": "a voice called I",
+      "names": ["I", "Anna"],
+      "said": [
+        [1, "Wie?"],
+        [0, "So."]
+      ],
+      "codes": ["I", "B"]
+    },
+    {
+      "name": "several asked, numbered as they speak",
+      "names": ["", "", "Cem"],
+      "said": [
+        [2, "Hallo?"],
+        [1, "Ja."],
+        [0, "Nein."]
+      ],
+      "codes": ["B2", "B1", "I"]
+    },
+    {
+      "name": "a given code stays and is not given twice",
+      "names": ["B1", "", ""],
+      "said": [
+        [0, "A?"],
+        [1, "B."],
+        [2, "C?"]
+      ],
+      "codes": ["B1", "B2", "I"]
+    },
+    {
+      "name": "voices of one name are one",
+      "names": ["Eva", "Tom", "Eva"],
+      "said": [
+        [0, "Ja."],
+        [1, "Was?"],
+        [2, "So."]
+      ],
+      "codes": ["B", "I", "B"]
+    },
+    {
+      "name": "a voice that says nothing has none",
+      "names": ["", "", ""],
+      "said": [
+        [0, "Wer?"],
+        [2, "Ich."]
+      ],
+      "codes": ["I", "", "B"]
+    },
+    {
+      "name": "voices not told apart",
+      "names": [],
+      "said": [[null, "Was?"]],
+      "codes": []
+    }
+  ]
+}
