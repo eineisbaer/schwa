@@ -176,6 +176,7 @@ export const handlers: Handlers = {
   "plugin:app|version": () => "1.0.0",
   "plugin:app|name": () => "Schwa",
   "plugin:os|locale": () => "de-DE",
-  "plugin:macos-permissions|check_accessibility_permission": () => !firstStart,
+  get_input_access: () => (firstStart ? "none" : "full"),
+  uses_protection_override: () => false,
   "plugin:macos-permissions|check_microphone_permission": () => !firstStart,
 };

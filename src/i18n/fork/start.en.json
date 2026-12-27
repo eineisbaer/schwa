@@ -33,7 +33,20 @@
       "openSettings": "Open Settings",
       "allowed": "Allowed",
       "waiting": "Waiting …",
-      "turnOn": "Turn Schwa on in System Settings, then come back."
+      "turnOn": "Turn Schwa on in System Settings, then come back.",
+      "titleList": "Microphone and shortcut",
+      "shortcut": "Shortcut and pasting",
+      "guide": {
+        "label": "Steps",
+        "add": "Click <key>+</key> under the list and choose <b>Schwa</b>.",
+        "override": "Click <key>Override System Protections</key>, not “Choose Apps”.",
+        "confirm": "Confirm each point, click <key>Allow</key> and enter your password.",
+        "why": "The warnings sound harsh. Schwa uses this only for your shortcut and to paste the text.",
+        "show": "Show System Settings",
+        "limited": "Schwa may only control some apps so far. Your shortcut does not work that way.",
+        "remove": "Select <b>Schwa</b> in the list and click <key>−</key>.",
+        "again": "Click <key>+</key>, choose <b>Schwa</b> again and then <key>Override System Protections</key>."
+      }
     },
     "try": {
       "title": "Try speaking once",

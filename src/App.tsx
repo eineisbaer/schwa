@@ -1,10 +1,7 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
-import {
-  checkAccessibilityPermission,
-  checkMicrophonePermission,
-} from "tauri-plugin-macos-permissions-api";
+import { checkMicrophonePermission } from "tauri-plugin-macos-permissions-api";
 import "./App.css";
 import { OnboardingFlow } from "./components/onboarding/OnboardingFlow";
 import ModelMigration from "./components/onboarding/ModelMigration";
@@ -147,11 +144,11 @@ function App() {
 
         if (currentPlatform === "macos") {
           try {
-            const [hasAccessibility, hasMicrophone] = await Promise.all([
-              checkAccessibilityPermission(),
+            const [access, hasMicrophone] = await Promise.all([
+              commands.getInputAccess(),
               checkMicrophonePermission(),
             ]);
-            const granted = hasAccessibility && hasMicrophone;
+            const granted = access === "full" && hasMicrophone;
             if (granted) localStorage.removeItem(PERMISSIONS_ASKED);
             if (!granted && !localStorage.getItem(PERMISSIONS_ASKED)) {
               await revealMainWindowForPermissions();

@@ -67,8 +67,6 @@ const callers: Record<string, RegExp> = {
   "dialog:allow-ask": /\bask\b[^\n]*"@tauri-apps\/plugin-dialog"/,
   "dialog:allow-open": /\bopen\b[^\n]*"@tauri-apps\/plugin-dialog"/,
   "log:allow-log": /plugin:log\|log/,
-  "macos-permissions:allow-check-accessibility-permission":
-    /\bcheckAccessibilityPermission\(/,
   "macos-permissions:allow-check-microphone-permission":
     /\bcheckMicrophonePermission\(/,
   "macos-permissions:allow-request-accessibility-permission":

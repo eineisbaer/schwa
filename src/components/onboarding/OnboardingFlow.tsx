@@ -245,9 +245,11 @@ export const OnboardingFlow = ({
         key={step}
         {...panel}
         title={t(
-          permissions.platform === "macos"
-            ? "start.permissions.title"
-            : "start.permissions.titleOther",
+          permissions.platform !== "macos"
+            ? "start.permissions.titleOther"
+            : permissions.byList
+              ? "start.permissions.titleList"
+              : "start.permissions.title",
         )}
         sub={t("start.permissions.sub")}
         status={downloadLine}

@@ -660,6 +660,42 @@ async initializeShortcuts() : Promise<Result<null, string>> {
 }
 },
 /**
+ * Asks macOS each time, so a grant shows while Schwa runs.
+ */
+async getInputAccess() : Promise<InputAccess> {
+    return await TAURI_INVOKE("get_input_access");
+},
+/**
+ * Whether this macOS (27.3 and later) never asks by itself: the person adds
+ * Schwa to the list with + and chooses to override the protections.
+ */
+async usesProtectionOverride() : Promise<boolean> {
+    return await TAURI_INVOKE("uses_protection_override");
+},
+/**
+ * Opens System Settings at the list where this is allowed.
+ */
+async openInputAccessSettings() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_input_access_settings") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Makes the main window narrow and keeps it at the right edge, above System
+ * Settings, while it shows what to press there. Ending it puts the window back.
+ */
+async showBesideSettings(beside: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("show_beside_settings", { beside }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Mark onboarding as finished; called when its last screen closes, so quitting
  * midway resumes the flow.
  */
@@ -1684,6 +1720,15 @@ export type ImplementationChangeResult = { success: boolean;
  * List of binding IDs that were reset to defaults due to incompatibility
  */
 reset_bindings: string[] }
+export type InputAccess = 
+/**
+ * Any shortcut, and pasting into any app. Always, off macOS.
+ */
+"full" | 
+/**
+ * Only for apps the person chose, which is not enough for either.
+ */
+"limited" | "none"
 /**
  * What one transcription runs with, apart from the settings for dictation.
  */

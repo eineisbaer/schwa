@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
-  checkAccessibilityPermission,
   checkMicrophonePermission,
   requestAccessibilityPermission,
   requestMicrophonePermission,
@@ -19,6 +18,13 @@ export interface Permissions {
   platform: PermissionPlatform;
   microphone: PermissionStatus;
   accessibility: PermissionStatus;
+  /**
+   * macOS 27.3 and later: it no longer asks, the person adds Schwa to a list in
+   * System Settings.
+   */
+  byList: boolean;
+  /** Allowed for chosen apps only, which is not enough. */
+  limited: boolean;
   /** The first check is done. */
   checked: boolean;
   /** Something still needs allowing (decided by the first check). */
@@ -36,7 +42,7 @@ const WAITING_TIMEOUT_MS = 15_000;
 
 /** macOS's answers: `[accessibility, microphone]`. */
 const readMac = () =>
-  Promise.all([checkAccessibilityPermission(), checkMicrophonePermission()]);
+  Promise.all([commands.getInputAccess(), checkMicrophonePermission()]);
 
 const currentPlatform = (): PermissionPlatform => {
   const p = platform();
@@ -58,6 +64,8 @@ export const usePermissions = (preview: boolean): Permissions => {
     useState<PermissionStatus>("checking");
   const [needed, setNeeded] = useState(false);
   const [microphoneAsked, setMicrophoneAsked] = useState(false);
+  const [byList, setByList] = useState(false);
+  const [limited, setLimited] = useState(false);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const errorCountRef = useRef(0);
 
@@ -109,7 +117,10 @@ export const usePermissions = (preview: boolean): Permissions => {
     const check = async () => {
       if (isMacOS) {
         try {
-          const [acc, mic] = await readMac();
+          setByList(await commands.usesProtectionOverride());
+          const [access, mic] = await readMac();
+          const acc = access === "full";
+          setLimited(access === "limited");
           if (acc) await initializeAfterAccessibility();
           setAccessibility(acc ? "granted" : "needed");
           setMicrophone(mic ? "granted" : "needed");
@@ -153,7 +164,9 @@ export const usePermissions = (preview: boolean): Permissions => {
           errorCountRef.current = 0;
           return;
         }
-        const [acc, mic] = await readMac();
+        const [access, mic] = await readMac();
+        const acc = access === "full";
+        setLimited(access === "limited");
         setAccessibility((prev) => {
           if (acc && prev !== "granted") initializeAfterAccessibility();
           return acc ? "granted" : prev;
@@ -188,9 +201,15 @@ export const usePermissions = (preview: boolean): Permissions => {
         return;
       }
       if (!isMacOS) return;
-      const [acc, mic] = await readMac();
+      const [access, mic] = await readMac();
+      // The steps for the list stay, however often one comes back to read them.
+      const unanswered = byList ? "waiting" : "needed";
       setAccessibility((prev) =>
-        prev === "waiting" ? (acc ? "granted" : "needed") : prev,
+        prev === "waiting"
+          ? access === "full"
+            ? "granted"
+            : unanswered
+          : prev,
       );
       setMicrophone((prev) =>
         prev === "waiting" ? (mic ? "granted" : "needed") : prev,
@@ -198,7 +217,7 @@ export const usePermissions = (preview: boolean): Permissions => {
     } catch (error) {
       console.warn("Failed to recheck permissions:", error);
     }
-  }, [hasWindowsMicrophoneAccess, isMacOS, isWindows]);
+  }, [byList, hasWindowsMicrophoneAccess, isMacOS, isWindows]);
 
   const waiting = microphone === "waiting" || accessibility === "waiting";
   useEffect(() => {
@@ -219,7 +238,8 @@ export const usePermissions = (preview: boolean): Permissions => {
   const requestAccessibility = async () => {
     if (preview) return;
     try {
-      await requestAccessibilityPermission();
+      if (byList) await commands.openInputAccessSettings();
+      else await requestAccessibilityPermission();
       setAccessibility("waiting");
       startPolling();
     } catch (error) {
@@ -255,6 +275,8 @@ export const usePermissions = (preview: boolean): Permissions => {
     platform: os,
     microphone,
     accessibility,
+    byList,
+    limited,
     checked: microphone !== "checking" && accessibility !== "checking",
     needed,
     allGranted,

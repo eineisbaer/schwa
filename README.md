@@ -38,7 +38,17 @@ You need a Mac with an Apple chip (M1 or later). Schwa has only been tested on m
 
 macOS asks because Schwa is not registered with Apple, which costs 99 dollars a year. If you would rather not trust a download, [build it yourself](BUILD.md).
 
-Schwa does not update itself. After you install a newer version, dictation may stop typing although System Settings still shows it as allowed. Remove Schwa under **Privacy & Security → Accessibility** and add it again.
+### Allow dictation
+
+Only needed to dictate into other apps. Files, links and recordings in Schwa work without it, so you can click **Later** during setup. Where to allow it depends on your macOS, always under **System Settings → Privacy & Security**:
+
+- **macOS 27.3 and later:** Schwa opens **System & App Protection Override** and shows the steps. Click **+**, choose **Schwa**, then **Override System Protections**, not “Choose Apps”. Confirm each point and enter your password.
+- **macOS 27.0 to 27.2:** turn on Schwa under **Device Control and Data Access**.
+- **Before macOS 27:** turn on Schwa under **Accessibility**.
+
+The warnings are strong because this permission lets an app control the whole Mac. Schwa uses it for your shortcut and to paste the text.
+
+Schwa does not update itself. After you install a newer version, dictation may stop typing although System Settings still shows it as allowed. Remove Schwa from the same list and add it again.
 
 ## First transcript
 

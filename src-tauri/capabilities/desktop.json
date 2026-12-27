@@ -11,7 +11,6 @@
     "dialog:allow-ask",
     "dialog:allow-open",
     "log:allow-log",
-    "macos-permissions:allow-check-accessibility-permission",
     "macos-permissions:allow-check-microphone-permission",
     "macos-permissions:allow-request-accessibility-permission",
     "macos-permissions:allow-request-microphone-permission",

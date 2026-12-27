@@ -33,7 +33,20 @@
       "openSettings": "Einstellungen öffnen",
       "allowed": "Erlaubt",
       "waiting": "Ich warte …",
-      "turnOn": "Schalte Schwa in den Systemeinstellungen ein und komm dann zurück."
+      "turnOn": "Schalte Schwa in den Systemeinstellungen ein und komm dann zurück.",
+      "titleList": "Mikrofon und Tastenkürzel",
+      "shortcut": "Tastenkürzel und Einfügen",
+      "guide": {
+        "label": "Anleitung",
+        "add": "Klick unter der Liste auf <key>+</key> und wähl <b>Schwa</b>.",
+        "override": "Klick auf <key>Systemschutz umgehen</key>, nicht auf „Apps auswählen“.",
+        "confirm": "Bestätige jeden Punkt, klick auf <key>Erlauben</key> und gib dein Passwort ein.",
+        "why": "Die Warnungen klingen heftig. Schwa nutzt das Recht nur für dein Tastenkürzel und um den Text einzufügen.",
+        "show": "Systemeinstellungen zeigen",
+        "limited": "Schwa darf bisher nur einzelne Apps steuern. So geht dein Tastenkürzel noch nicht.",
+        "remove": "Wähl <b>Schwa</b> in der Liste aus und klick auf <key>−</key>.",
+        "again": "Klick auf <key>+</key>, wähl noch einmal <b>Schwa</b> und dann <key>Systemschutz umgehen</key>."
+      }
     },
     "try": {
       "title": "Einmal probesprechen",
